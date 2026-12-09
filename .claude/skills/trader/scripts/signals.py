@@ -43,8 +43,9 @@ def sh(cmd):
     return r.stdout
 
 
-def fetch_daily(markets, data):
-    start = (pd.Timestamp.utcnow() - pd.Timedelta(days=500)).strftime("%Y-%m-%d")
+def fetch_daily(markets, data, start=None):
+    """Yahoo daily files. start: first date to download (default 500 days ago); allow 200+ trading days of warm-up."""
+    start = start or (pd.Timestamp.utcnow() - pd.Timedelta(days=500)).strftime("%Y-%m-%d")
     for m in markets:
         sh([sys.executable, os.path.join(HERE, "fetch_daily.py"), YAHOO_DAILY[m], "--as", m, "--start", start])
         src = os.path.join(ENGINE, "data", f"{m}_D1.csv")
@@ -253,7 +254,7 @@ def main():
         else:
             if not have_node():
                 sys.exit("Claude's signals need 5-minute data from Dukascopy: install Node.js (https://nodejs.org).")
-            fetch_dukascopy(["EURUSD", "USDJPY"], data, days=760, daily=False)
+            fetch_dukascopy(["EURUSD", "USDJPY"], data, days=800, daily=False)   # safety switch: ~2 years of signals
     try:
         eng = replay(STRATS[a.strategy], data, 30 if a.strategy == "claude" else 400)
     except FileNotFoundError as e:

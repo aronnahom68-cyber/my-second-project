@@ -25,7 +25,8 @@ Everything lives next to this file:
 | `scripts/benchmark.py` | Buy-and-hold of a market over exactly the dates of a run, side by side with the strategy. |
 | `scripts/sensitivity.py` | Moves each numeric setting -20% / +20%, one at a time, and shows what happens to Calmar. |
 | `scripts/size_for_drawdown.py` | Finds the `SIZE_TIMES` that gives a chosen max drawdown on the build period. |
-| `scripts/signals.py` | What a contest strategy's rules say to do next, sized to an account (paper trading; places no orders). Used by the `/trade` command. |
+| `scripts/pick.py` | Ranks all four strategies over this month or year on fresh data, picks the best by Calmar, shows news headlines as context and the winner's next steps for an account. Used by the `/trade` command. |
+| `scripts/signals.py` | What one contest strategy's rules say to do next, sized to an account (paper trading; places no orders). |
 | `templates/strategy_template.py` | Skeleton for a new strategy file. |
 | `references/strategies.md` | The four strategies explained: rules, why they might work, results, weaknesses, lessons. **Read before discussing them.** |
 | `references/judge-api.md` | The `ctx` API, the fill rules, the data format. **Read before writing a strategy.** |
