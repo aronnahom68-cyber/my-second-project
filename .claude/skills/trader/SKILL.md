@@ -26,6 +26,7 @@ Everything lives next to this file:
 | `scripts/sensitivity.py` | Moves each numeric setting -20% / +20%, one at a time, and shows what happens to Calmar. |
 | `scripts/size_for_drawdown.py` | Finds the `SIZE_TIMES` that gives a chosen max drawdown on the build period. |
 | `scripts/pick.py` | Ranks all four strategies over this month or year on fresh data, picks the best by Calmar, shows news headlines as context and the winner's next steps for an account. Used by the `/trade` command. |
+| `references/stock-game.md` | How to run Grok and Gemini in a school stock game (DECA) with ETFs, and which strategies do not fit. |
 | `scripts/signals.py` | What one contest strategy's rules say to do next, sized to an account (paper trading; places no orders). |
 | `templates/strategy_template.py` | Skeleton for a new strategy file. |
 | `references/strategies.md` | The four strategies explained: rules, why they might work, results, weaknesses, lessons. **Read before discussing them.** |
