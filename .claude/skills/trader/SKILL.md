@@ -20,6 +20,9 @@ Everything lives next to this file:
 | `scripts/make_synthetic.py` | Random-walk price files, ONLY to check that code runs. Results on them mean nothing. |
 | `scripts/report.py` | Full scorecard of a run: Calmar, Sharpe, Sortino, volatility, win rate, streaks, worst month, time under water. |
 | `scripts/stress_costs.py` | Re-runs a strategy at 1x, 2x, 4x costs. |
+| `scripts/benchmark.py` | Buy-and-hold of a market over exactly the dates of a run, side by side with the strategy. |
+| `scripts/sensitivity.py` | Moves each numeric setting -20% / +20%, one at a time, and shows what happens to Calmar. |
+| `scripts/size_for_drawdown.py` | Finds the `SIZE_TIMES` that gives a chosen max drawdown on the build period. |
 | `templates/strategy_template.py` | Skeleton for a new strategy file. |
 | `references/strategies.md` | The four strategies explained: rules, why they might work, results, weaknesses, lessons. **Read before discussing them.** |
 | `references/judge-api.md` | The `ctx` API, the fill rules, the data format. **Read before writing a strategy.** |
@@ -63,7 +66,8 @@ Copy `templates/strategy_template.py`. Follow `references/judge-api.md`. Keep pa
 (50/150/200, 20%, 2.5 ATR). Put them at the top with comments. One `SIZE_TIMES` line scales all sizes.
 
 ### 3. Get data
-- Daily: `python scripts/fetch_daily.py QQQ` (on the user's machine; this may be blocked in a cloud sandbox).
+- Daily: `python scripts/fetch_daily.py QQQ` (needs `pip install yfinance` and access to Yahoo Finance; works in a
+  cloud session only if its network allows it). `--as US500` renames, e.g. `fetch_daily.py SPY --as US500`.
 - Intraday or FX: see `references/data.md` (Dukascopy bid data). Name files `<MARKET>_<TF>.csv`.
 - No data available here? Generate synthetic files to test the plumbing, and tell the user how to run the real
   test themselves (exact commands).
@@ -75,18 +79,25 @@ python judge.py info --data data
 python judge.py check  strategies/my_strategy.py --data data                      # look-ahead + determinism
 python judge.py run    strategies/my_strategy.py --data data --to 2021-01-01 --out results/build
 python ../scripts/report.py results/build/my_strategy
-# tune on BUILD only, then, once:
+# tune on BUILD only:
+python ../scripts/sensitivity.py       strategies/my_strategy.py --data data --to 2021-01-01
+python ../scripts/size_for_drawdown.py strategies/my_strategy.py --data data --to 2021-01-01 --target 0.20
+# then, once:
 python judge.py run    strategies/my_strategy.py --data data --from 2021-01-01 --out results/unseen
-python ../scripts/report.py results/unseen/my_strategy
+python ../scripts/report.py    results/unseen/my_strategy
+python ../scripts/benchmark.py results/unseen/my_strategy --data data --market US500
 python ../scripts/stress_costs.py strategies/my_strategy.py --data data --from 2021-01-01 --times 1 2 4
 ```
-Also compare with buy-and-hold of the same market over the same dates.
+Leave logging on for `judge.py run` (no `--no-log`): every run adds a line to `engine/judge_log.csv`, which is the
+honest count of variants tried. The helper scripts run with `--no-log`; count their runs yourself (sensitivity:
+2 per setting). Size from the drawdown the user named in step 1, not from the return.
 
 ### 5. Judge the result (see `references/method.md`)
 Check, and report each one: trades per year (>= 10, and enough total trades to mean something, ideally 100+),
 unseen vs build (a big drop = overfit), every year separately (one monster year carrying everything is a red flag -
-e.g. Gemini's +150.6% in 2020 on its build years), Calmar at 2x costs, drawdown length, sensitivity (move each parameter ~20%: a real
-edge degrades gently, an overfit one falls off a cliff), and whether the result depends on leverage.
+e.g. Gemini's +150.6% in 2020 on its build years), Calmar at 2x costs, drawdown length, sensitivity (`sensitivity.py`: a real edge degrades gently, an
+overfit one falls off a cliff), whether the result depends on leverage, and whether it beats buy-and-hold on
+Calmar (`benchmark.py`), not just on return.
 
 ### 6. Report
 Lead with the verdict in one sentence. Then a table: build vs unseen vs buy-and-hold (end value, return a year,
@@ -97,10 +108,19 @@ strategy. Then the "not financial advice / backtests are not promises" line. Kee
 Read `references/strategies.md` and answer from it. The headline (unseen years, 2021-01-01 to 2026-11-27, $10,000
 start, contest costs): Claude 1st (Calmar 1.53, +34.7%/yr, 22.7% max DD), Grok 2nd (0.92), Gemini 3rd (0.79, highest
 return but 55.9% drawdown), S&P 500 buy-and-hold 0.47, ChatGPT last (0.34). Always mention that three of the four
-use leverage, that Claude's edge is small per trade and dies at ~4x costs, and that the user cannot reproduce the
-numbers without the same price data.
+use leverage, that Claude's edge is small per trade and dies at ~4x costs, and that exact reproduction needs the
+same price data.
+
+Verified in this skill: Grok's strategy on Yahoo QQQ daily prices reproduces the contest's unseen-years result
+exactly ($20,811, +13.2%/yr, 14.3% max DD, Calmar 0.92, 130 trades). Its build-years result lands within about 1%
+(Calmar 0.59-0.62 vs 0.61), depending on the first day of the price file. Over the unseen years, QQQ buy-and-hold made
+the same +13.2%/yr with a 35.6% drawdown (Calmar 0.37): Grok's edge is the smaller drawdown, not extra return.
 
 ## Improving a strategy
-Change one thing at a time, on build data only, and keep a log of every variant you tried (the number of tries is
-itself a risk: 50 variants will produce one that looks great by luck). Prefer changes with a reason (a regime filter,
+Change one thing at a time, on build data only, and keep a log of every variant you tried - `engine/judge_log.csv`
+does this for `judge.py run` (the number of tries is itself a risk: 50 variants will produce one that looks great
+by luck; report the count). Prefer changes with a reason (a regime filter,
 a volatility-scaled size, a cost-aware filter) over parameter tweaks.
+
+With only a few years of data, or to check stability over time, use walk-forward instead of one split: tune on a
+window, run the next year once with `--from`/`--to`, roll forward a year, and report every out-of-sample year.
