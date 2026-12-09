@@ -1,0 +1,6 @@
+__pycache__/
+results/
+judge_log.csv
+.claude/skills/trader/engine/data/*_*.csv
+.claude/skills/trader/engine/data/*.parquet
+.claude/skills/trader/engine/data/fx_daily.csv

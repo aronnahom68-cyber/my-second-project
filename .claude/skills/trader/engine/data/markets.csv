@@ -1,0 +1,44 @@
+market,name,group,quote,spread_fixed,spread_pct,commission_usd_per_lot,lot_size,financing_long_pct_per_day,financing_short_pct_per_day,triple_day
+EURUSD,Euro / US dollar,FX major,USD,1e-05,0.0,3.5,100000,0.004,0.004,Wed
+GBPUSD,British pound / US dollar,FX major,USD,1e-05,0.0,3.5,100000,0.004,0.004,Wed
+USDJPY,US dollar / Japanese yen,FX major,JPY,0.001,0.0,3.5,100000,0.004,0.004,Wed
+USDCHF,US dollar / Swiss franc,FX major,CHF,1e-05,0.0,3.5,100000,0.004,0.004,Wed
+USDCAD,US dollar / Canadian dollar,FX major,CAD,1e-05,0.0,3.5,100000,0.004,0.004,Wed
+AUDUSD,Australian dollar / US dollar,FX major,USD,1e-05,0.0,3.5,100000,0.004,0.004,Wed
+NZDUSD,New Zealand dollar / US dollar,FX major,USD,4e-05,0.0,3.5,100000,0.004,0.004,Wed
+EURGBP,Euro / British pound,FX cross,GBP,4e-05,0.0,3.5,100000,0.004,0.004,Wed
+EURJPY,Euro / Japanese yen,FX cross,JPY,0.004,0.0,3.5,100000,0.004,0.004,Wed
+EURCHF,Euro / Swiss franc,FX cross,CHF,3e-05,0.0,3.5,100000,0.004,0.004,Wed
+EURAUD,Euro / Australian dollar,FX cross,AUD,5e-05,0.0,3.5,100000,0.004,0.004,Wed
+EURCAD,Euro / Canadian dollar,FX cross,CAD,3e-05,0.0,3.5,100000,0.004,0.004,Wed
+EURNZD,Euro / New Zealand dollar,FX cross,NZD,6e-05,0.0,3.5,100000,0.004,0.004,Wed
+GBPJPY,British pound / Japanese yen,FX cross,JPY,0.006,0.0,3.5,100000,0.004,0.004,Wed
+GBPCHF,British pound / Swiss franc,FX cross,CHF,3e-05,0.0,3.5,100000,0.004,0.004,Wed
+GBPAUD,British pound / Australian dollar,FX cross,AUD,4e-05,0.0,3.5,100000,0.004,0.004,Wed
+GBPCAD,British pound / Canadian dollar,FX cross,CAD,3e-05,0.0,3.5,100000,0.004,0.004,Wed
+GBPNZD,British pound / New Zealand dollar,FX cross,NZD,5e-05,0.0,3.5,100000,0.004,0.004,Wed
+AUDJPY,Australian dollar / Japanese yen,FX cross,JPY,0.003,0.0,3.5,100000,0.004,0.004,Wed
+AUDCAD,Australian dollar / Canadian dollar,FX cross,CAD,2e-05,0.0,3.5,100000,0.004,0.004,Wed
+AUDCHF,Australian dollar / Swiss franc,FX cross,CHF,2e-05,0.0,3.5,100000,0.004,0.004,Wed
+AUDNZD,Australian dollar / New Zealand dollar,FX cross,NZD,2e-05,0.0,3.5,100000,0.004,0.004,Wed
+NZDJPY,New Zealand dollar / Japanese yen,FX cross,JPY,0.002,0.0,3.5,100000,0.004,0.004,Wed
+NZDCAD,New Zealand dollar / Canadian dollar,FX cross,CAD,2e-05,0.0,3.5,100000,0.004,0.004,Wed
+NZDCHF,New Zealand dollar / Swiss franc,FX cross,CHF,3e-05,0.0,3.5,100000,0.004,0.004,Wed
+CADJPY,Canadian dollar / Japanese yen,FX cross,JPY,0.002,0.0,3.5,100000,0.004,0.004,Wed
+CADCHF,Canadian dollar / Swiss franc,FX cross,CHF,2e-05,0.0,3.5,100000,0.004,0.004,Wed
+CHFJPY,Swiss franc / Japanese yen,FX cross,JPY,0.004,0.0,3.5,100000,0.004,0.004,Wed
+XAUUSD,Gold,Metal,USD,0.0,0.002,3.0,100,0.01,0.01,Wed
+XAGUSD,Silver,Metal,USD,0.0,0.008,3.0,1000,0.01,0.01,Wed
+US500,S&P 500,Index,USD,0.0,0.006,0.0,0,0.01,0.01,Fri
+USTEC,Nasdaq 100,Index,USD,0.0,0.003,0.0,0,0.01,0.01,Fri
+US30,Dow Jones 30,Index,USD,0.0,0.002,0.0,0,0.01,0.01,Fri
+DE40,DAX 40 (Germany),Index,EUR,0.0,0.003,0.0,0,0.01,0.01,Fri
+UK100,FTSE 100 (UK),Index,GBP,0.0,0.004,0.0,0,0.01,0.01,Fri
+F40,CAC 40 (France),Index,EUR,0.0,0.008,0.0,0,0.01,0.01,Fri
+STOXX50,Euro Stoxx 50,Index,EUR,0.0,0.008,0.0,0,0.01,0.01,Fri
+JP225,Nikkei 225 (Japan),Index,JPY,0.0,0.006,0.0,0,0.01,0.01,Fri
+AUS200,ASX 200 (Australia),Index,AUD,0.0,0.008,0.0,0,0.01,0.01,Fri
+HK50,Hang Seng (Hong Kong),Index,HKD,0.0,0.01,0.0,0,0.01,0.01,Fri
+BTCUSD,Bitcoin,Crypto,USD,0.0,0.02,0.0,0,0.03,0.03,Fri
+ETHUSD,Ether,Crypto,USD,0.0,0.03,0.0,0,0.03,0.03,Fri
+QQQ,Invesco QQQ (Nasdaq 100 ETF),ETF,USD,0.0,0.003,0.0,0,0.0,0.0,Fri
