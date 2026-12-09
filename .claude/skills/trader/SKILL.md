@@ -17,6 +17,7 @@ Everything lives next to this file:
 | `engine/strategies/` | The four contest strategies: `claude.py`, `grok.py`, `gemini.py`, `chatgpt.py`. |
 | `engine/data/markets.csv` | Trading costs for 43 markets (28 FX pairs, 10 stock indices, gold, silver, Bitcoin, Ether, QQQ). Price files go in this folder too. |
 | `scripts/fetch_daily.py` | Downloads free daily prices (Yahoo, via yfinance) into the judge's format. Runs on the user's computer. |
+| `scripts/fetch_intraday.py` | Recent 5-minute (or 1/15/30/60-minute) Yahoo bars, about the last 60 days only: for recent tests of intraday strategies. |
 | `scripts/make_synthetic.py` | Random-walk price files, ONLY to check that code runs. Results on them mean nothing. |
 | `scripts/report.py` | Full scorecard of a run: Calmar, Sharpe, Sortino, volatility, win rate, streaks, worst month, time under water. |
 | `scripts/stress_costs.py` | Re-runs a strategy at 1x, 2x, 4x costs. |

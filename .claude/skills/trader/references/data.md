@@ -6,6 +6,7 @@ The skill ships with no price data (the contest author could not redistribute th
 | --- | --- | --- |
 | Daily stocks/ETFs/indices (QQQ, SPY, ^GSPC, ^N225, GC=F) | Yahoo Finance | `pip install yfinance pandas`, then `python scripts/fetch_daily.py QQQ` (or `--as US500` to rename). Plain prices, no dividends. |
 | Intraday FX, indices, gold as **bid** prices (M1 -> M5) | Dukascopy (the contest's source) | Their historical data export, or the open-source `dukascopy-node` CLI (`npx dukascopy-node -i usdjpy -from 2012-01-01 -to 2026-11-28 -t m1 -f csv`). Resample M1 to M5 and to 17:00-New-York daily bars; drop weekend bars. Index names: `USA500.IDX/USD` = US500, `DEU.IDX/EUR` = DE40, `JPN.IDX/JPY` = JP225. |
+| Recent intraday (last ~60 days) for quick tests of M5 strategies | Yahoo Finance | `python scripts/fetch_intraday.py EURUSD=X --as EURUSD` (also `JPY=X` -> USDJPY, `^GSPC` -> US500, `^GDAXI` -> DE40). Mid/last prices, not bid; cash indices only in exchange hours. |
 | `fx_daily.csv` (USD value of EUR, JPY, ... at 17:00 NY) | From the same FX data | One row per day: `date,EUR,JPY`. EUR = EURUSD close; JPY = 1 / USDJPY close. |
 
 Contest file needs: Claude `EURUSD_M5, USDJPY_M5, fx_daily`; Grok `QQQ_D1`; Gemini `US500_D1, JP225_D1,
