@@ -1,31 +1,32 @@
 ---
-description: Rank all four contest strategies over this month or this year, pick the best, and show its plan sized to your account. Paper trading only; places no orders.
-argument-hint: [month|year] [account size in USD, default 10000]
-allowed-tools: Bash(python3:*), Bash(python:*), Bash(pip install:*), Bash(npx:*), Read
+description: Live trade desk - the best strategy for this month (or year), what to hold right now, the next trade with a countdown, sized to your account. Paper trading only; places no orders.
+argument-hint: [month|year|claude|grok|gemini|chatgpt] [account in USD] [watch]
+allowed-tools: Bash(python3:*), Bash(python:*), Bash(pip install:*), Bash(npx:*)
 ---
 
 The user typed `/trade $ARGUMENTS`.
 
-Use the trader skill (`.claude/skills/trader/SKILL.md`). It is not tied to one strategy: it tests all four
-(Claude, Grok, Gemini, ChatGPT) and picks the best for the period. Steps:
+Use the trader skill's live desk (`.claude/skills/trader/scripts/live.py`). Read the arguments in any order:
+- `month` (default) or `year`: pick the best of the four strategies over that period. A strategy name
+  (`claude`, `grok`, `gemini`, `chatgpt`) uses that one instead.
+- A number with `$`, `k` or commas, or any number above 365, is the account size in US dollars (default 10000):
+  accept "200$", "$5k", "5,000".
+- `watch` (or `live`): keep watching and alert when the plan changes or the next action is close.
 
-1. Read the arguments in any order: `month` (last 30 days, the default) or `year` (1 January to today); a number
-   of days such as `90` also works. A number with `$`, `k` or commas, or any number above 365, is the account size
-   in US dollars (default 10000): accept "200$", "$5k", "5,000".
-2. If `python3 -c "import yfinance, pandas, numpy"` fails, run `pip install yfinance pandas numpy`.
-3. From the repository root run (about 1-3 minutes; it downloads Dukascopy and Yahoo data through `npx`):
-   `python3 -W ignore .claude/skills/trader/scripts/pick.py --period <month|year|N> --account <amount> --fetch`
-4. Answer in plain words, short:
-   - **The ranking:** each strategy's return, worst drop and trades over the period, next to the S&P 500 held.
-   - **The pick and why:** best return per unit of drawdown (Calmar), and how it did in the contest's six years.
-     Pass on every warning the script prints (no strategy made money, too few trades, short sample, too little history).
-   - **The news:** a few headlines that matter for the picked strategy's markets, as context. The news does not
-     change the pick; say if it points to a risk (a central bank day, a big move in the market it trades).
-   - **What to do next and when:** what to hold, buy or sell at the next open (Claude: which timed trades are on and
-     the next dates and times), size in dollars and units or lots, the stop and the exit rule, from the script.
-   - The leverage this implies ("17x your account"). With a small account, say if the size is below a broker's
-     minimum lot, and how to trade smaller (`scripts/size_for_drawdown.py`).
-5. End with one line: paper-trade first, this is what the rules say, not financial advice.
+1. If `python3 -c "import yfinance, pandas, numpy"` fails, run `pip install yfinance pandas numpy`.
+2. Run from the repository root:
+   `python3 -W ignore .claude/skills/trader/scripts/live.py [strategy] --period <month|year> --account <amount>`
+   The first run of the day downloads history and may pick the strategy (a few minutes); later runs take seconds.
+   With `watch`: add `--watch 2` and run it in the background; each time it prints `>>> UPDATE` or `GET READY`,
+   tell the user right away in one or two lines (what to do, when, size, stop). Stop it when the user says stop.
+3. Reply with the desk itself, as the trader would read it:
+   - **Right now:** what is held, live profit or loss, the stop, and when to close it.
+   - **Next:** the next trade or decision, its exact time (New York) and countdown, size, stop and exit.
+   - For daily strategies, what today's close would decide at this price and the levels that change it.
+   - If the size is below a broker's minimum (0.01 lots) or the position is several times the account, one line.
+   Do NOT show rankings, backtest results, references, news, data sources or how the data was fetched. Only what
+   the trader needs to act now. Keep New York times; add the user's local time only if they gave a time zone.
+4. End with one line: nothing was ordered; paper-trade first; not financial advice.
 
 Never place, route or automate orders, never ask for broker logins or API keys, and never invent a number: every
-figure comes from the script's output or the skill's references. If the script fails, show the error and the fix.
+figure comes from the script's output. If the script fails, show the error and the fix in one or two lines.

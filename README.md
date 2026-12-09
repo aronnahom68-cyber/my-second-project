@@ -26,10 +26,12 @@ What's inside:
 - **The method:** a held-out test period, overfitting red flags, position sizing, and rules against invented
   numbers.
 
-**`/trade` command** (in Claude Code, inside this repository): `/trade month 200` or `/trade year 5000`. It
-downloads fresh prices, backtests all four strategies over the last 30 days or since 1 January, ranks them by return
-per unit of drawdown, picks the best, shows recent news for context, and prints the winner's plan for the next
-trading day sized to your account. Paper trading only: it never places orders. To use it in every project, copy
+**`/trade` command** (in Claude Code, inside this repository): a live trade desk. `/trade 200` picks the best of
+the four strategies over the last month and shows, for a $200 account: what to hold right now with its live profit
+or loss and stop, the next trade with its time and a countdown, and (for the daily strategies) what today's close
+would decide at the current price. `/trade year 5000` picks over the year; `/trade grok 100000` uses one strategy;
+add `watch` to be alerted when the plan changes. Paper trading only: it never places orders. In a terminal:
+`python3 .claude/skills/trader/scripts/live.py --account 200 --watch 2`. To use it in every project, copy
 `.claude/commands/trade.md` to `~/.claude/commands/` and the skill folder to `~/.claude/skills/trader/`.
 
 Try it: ask Claude "use the trader skill to backtest Grok's strategy on QQQ" or "design a strategy for EURUSD and

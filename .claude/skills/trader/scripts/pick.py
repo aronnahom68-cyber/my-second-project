@@ -100,6 +100,40 @@ def headlines(n=2):
     return out
 
 
+def rank(data, s):
+    """Backtest all four from date s on the files in data -> (ranked [(name, overall)], [(name, overall, error)])."""
+    def one(name):
+        try:
+            return name, run(signals.STRATS[name], data, start=s), None
+        except Exception as e:  # missing data or a failed run: report it, rank the rest
+            return name, None, str(e).strip().splitlines()[-1][:120]
+
+    with cf.ThreadPoolExecutor(4) as ex:
+        results = list(ex.map(one, ORDER))
+    ok = [(n, o) for n, o, _ in results if o]
+    if not ok:
+        sys.exit("No strategy could run: " + "; ".join(f"{n}: {e}" for n, _, e in results)
+                 + "\nRun again with --fetch.")
+    ranked = sorted(ok, key=lambda x: (x[1]["cagr"] > 0, x[1]["calmar"] if x[1]["cagr"] > 0 else x[1]["cagr"]),
+                    reverse=True)
+    return ranked, results
+
+
+PICKS = os.path.join(os.path.expanduser("~"), ".cache", "trader-signals", "picks.json")
+
+
+def save_pick(period, best):
+    """Remember today's pick, so scripts/live.py can reuse it without re-running the ranking."""
+    import json
+    try:
+        d = json.load(open(PICKS))
+    except Exception:
+        d = {}
+    d[period] = {"date": pd.Timestamp.utcnow().strftime("%Y-%m-%d"), "best": best}
+    os.makedirs(os.path.dirname(PICKS), exist_ok=True)
+    json.dump(d, open(PICKS, "w"))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--period", default="month", help="month (last 30 days), year (since 1 Jan), N days, or a date")
@@ -129,20 +163,8 @@ def main():
     if warm:
         print("WARNING: too little history for " + "; ".join(warm) + ". Run again with --fetch.")
 
-    def one(name):
-        try:
-            return name, run(signals.STRATS[name], a.data, start=s), None
-        except Exception as e:  # missing data or a failed run: report it, rank the rest
-            return name, None, str(e).strip().splitlines()[-1][:120]
-
-    with cf.ThreadPoolExecutor(4) as ex:
-        results = list(ex.map(one, ORDER))
-    ok = [(n, o) for n, o, _ in results if o]
-    if not ok:
-        sys.exit("No strategy could run: " + "; ".join(f"{n}: {e}" for n, _, e in results)
-                 + "\nRun again with --fetch.")
-    ranked = sorted(ok, key=lambda x: (x[1]["cagr"] > 0, x[1]["calmar"] if x[1]["cagr"] > 0 else x[1]["cagr"]),
-                    reverse=True)
+    ranked, results = rank(a.data, s)
+    save_pick(a.period, ranked[0][0])
 
     print(f"\nRANKING  {s} to today  ($10,000 each, contest sizes and costs; best = highest Calmar)\n")
     print(f"  {'':3s}{'strategy':56s} {'end value':>10s} {'return':>8s} {'max DD':>7s} {'Calmar':>7s} {'trades':>6s}")

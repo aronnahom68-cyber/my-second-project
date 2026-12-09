@@ -25,7 +25,8 @@ Everything lives next to this file:
 | `scripts/benchmark.py` | Buy-and-hold of a market over exactly the dates of a run, side by side with the strategy. |
 | `scripts/sensitivity.py` | Moves each numeric setting -20% / +20%, one at a time, and shows what happens to Calmar. |
 | `scripts/size_for_drawdown.py` | Finds the `SIZE_TIMES` that gives a chosen max drawdown on the build period. |
-| `scripts/pick.py` | Ranks all four strategies over this month or year on fresh data, picks the best by Calmar, shows news headlines as context and the winner's next steps for an account. Used by the `/trade` command. |
+| `scripts/live.py` | Live trade desk, used by `/trade`: the best strategy for the month or year (or a named one), what to hold now with live profit or loss, the next trade with a countdown, today's close decision and its price levels, sized to an account. `--watch N` refreshes and alerts on changes. Places no orders. |
+| `scripts/pick.py` | Ranks all four strategies over this month or year on fresh data, picks the best by Calmar, shows news headlines as context and the winner's next steps for an account. |
 | `references/stock-game.md` | How to run Grok and Gemini in a school stock game (DECA) with ETFs, and which strategies do not fit. |
 | `scripts/signals.py` | What one contest strategy's rules say to do next, sized to an account (paper trading; places no orders). |
 | `templates/strategy_template.py` | Skeleton for a new strategy file. |
