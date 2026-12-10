@@ -6,3 +6,5 @@ judge_log.csv
 .claude/skills/trader/engine/data/fx_daily.csv
 trader-skill.zip
 graphify-out/
+app/cache/
+app/store/

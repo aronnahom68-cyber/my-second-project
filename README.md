@@ -1,5 +1,11 @@
 # my-second-project
 
+## Market Desk app
+
+[`app/`](app/README.md): live stocks and forex, and live BUY / SELL signals from the four strategies, with a signal
+monitor, a performance tracker and backtests. Runs free on Streamlit Community Cloud (open it on your phone) or with
+`streamlit run app/streamlit_app.py`.
+
 ## Trader skill
 
 A Claude skill for designing, coding, backtesting and honestly judging systematic trading strategies.
