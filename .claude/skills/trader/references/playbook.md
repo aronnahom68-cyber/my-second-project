@@ -42,8 +42,9 @@ Times are New York unless said. "x the account" = position value / account value
 
 - **Small accounts:** most brokers' smallest trade is 0.01 lots. Below about $140 (`yen_short`) or $170
   (`euro_short`) rounding up to 0.01 makes the trade bigger than the rules, and the losses with it.
-- **How to place it:** at the open time, a market order with the stop attached (stop price = your fill price
-  x (1 - 0.005) for the buy, x (1 + 0.005) / (1 + 0.010) for the shorts). Set an alarm for the close time and close
+- **How to place it:** at the open time, a market order with the stop attached. The code measures the stop from
+  the last price just before entry (the close of the 5-minute bar before): x (1 - 0.005) for the buy, x (1 + 0.005)
+  for `yen_short`, x (1 + 0.010) for `euro_short`. Set an alarm for the close time and close
   with a market order. If you miss the open by more than a few minutes, skip that day: the code only enters on the
   entry bar.
 - **Broker needs:** leverage of at least 1:20 on majors (EU/UK retail limit is 1:30, US 1:50), a raw spread near
