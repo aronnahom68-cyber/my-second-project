@@ -12,7 +12,6 @@ Rules (mechanical: two people reading them place the same trades)
 
 Build period: <e.g. 2012-2020>.  Unseen period: <e.g. 2021 onward>, run once at the end.
 Variants tried on the build period: <n> (keep this honest).
-Not financial advice.
 
 Example below: a long-only trend filter (close above its 200-day average) with an ATR stop. Replace it.
 """

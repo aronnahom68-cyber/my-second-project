@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""What a strategy's rules say to do NEXT, scaled to your account. For paper trading. It places no orders.
+"""What a strategy's rules say to do NEXT, scaled to your account. It places no orders.
 
     python scripts/signals.py grok    --account 5000 --fetch
     python scripts/signals.py gemini  --account 20000 --fetch
@@ -13,7 +13,7 @@ closed bar it reads (1) the trades the strategy holds, (2) the orders it sent fo
   claude         clock trades: shows which of its three trades the safety switch has ON, the next dates and times
                  (UTC and New York) and the size in lots for your account.
   chatgpt        decides live in the first 90 minutes after the open: it cannot be signalled ahead. Prints its rules.
---fetch refreshes the data first: Dukascopy 5-minute bid prices (needs Node.js), Yahoo for QQQ. Not financial advice.
+--fetch refreshes the data first: Dukascopy 5-minute bid prices (needs Node.js), Yahoo for QQQ.
 """
 import argparse
 import contextlib
@@ -263,7 +263,6 @@ def main():
         claude_plan(eng, a.account)
     else:
         daily_plan(a.strategy, eng, a.account)
-    print("\nPaper-trade first. This is what the rules say, not advice; nothing was ordered.")
 
 
 if __name__ == "__main__":

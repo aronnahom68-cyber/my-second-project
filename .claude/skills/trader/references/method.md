@@ -50,9 +50,8 @@
 
 ## From backtest to live (advice to give, not actions to take)
 
-- Paper-trade first for weeks to months; compare fills and costs with the backtest.
+- Compare the first weeks' fills and costs with the plan; a gap means the broker costs more than the backtest.
 - Start at a fraction of the planned size.
 - Define in advance the evidence that would make you stop (e.g. drawdown 1.5x the backtest's worst, or a rolling
   sum of results below zero, like Claude's safety switch).
 - Re-check costs at the user's actual broker; update `markets.csv`.
-- Always: not financial advice; past results do not guarantee future results.

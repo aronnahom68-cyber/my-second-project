@@ -30,7 +30,8 @@ What's inside:
 the four strategies over the last month and shows, for a $200 account: what to hold right now with its live profit
 or loss and stop, the next trade with its time and a countdown, and (for the daily strategies) what today's close
 would decide at the current price. `/trade year 5000` picks over the year; `/trade grok 100000` uses one strategy;
-add `watch` to be alerted when the plan changes. Paper trading only: it never places orders. In a terminal:
+`/trade both 1000` runs Claude + Gemini in one shared account; add `watch` to be alerted when the plan changes.
+You place the trades; the skill never does. In a terminal:
 `python3 .claude/skills/trader/scripts/live.py --account 200 --watch 2`. To use it in every project, copy
 `.claude/commands/trade.md` to `~/.claude/commands/` and the skill folder to `~/.claude/skills/trader/`.
 
@@ -40,5 +41,8 @@ test it properly".
 The contest code is from https://github.com/Revelio-Trading/ai-trading-contest (MIT licence, © 2026
 Revelio-Trading), copied unmodified into `engine/` with its licence.
 
-**Not financial advice.** Everything here is research tooling. A backtest is not a promise, and the skill never
+**How to trade each strategy** (exact rules, times, sizes in dollars and lots, stops, exits, broker needs):
+[`.claude/skills/trader/references/playbook.md`](.claude/skills/trader/references/playbook.md).
+
+A backtest is not a promise, and the skill never
 places trades.

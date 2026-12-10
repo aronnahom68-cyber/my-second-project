@@ -1,7 +1,7 @@
 # Test: all four strategies, 1 Jan to 9 Dec 2026
 
 Run on 9 Dec 2026 with this skill. Each strategy started a new $10,000 account on 2026-01-01 (earlier bars were
-history only), at the contest's sizes (`SIZE_TIMES`) and costs. Not financial advice.
+history only), at the contest's sizes (`SIZE_TIMES`) and costs.
 
 Data: Dukascopy 5-minute **bid** bars (the contest's source) via `npx dukascopy-node -t m5`, converted with
 `scripts/convert_dukascopy.py`: EURUSD and USDJPY from 2024-01-01 (so Claude's safety switch has ~500 past signals),

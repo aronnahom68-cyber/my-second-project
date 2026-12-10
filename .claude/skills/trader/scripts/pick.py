@@ -11,7 +11,7 @@
    sizes and costs. Ranks them by Calmar (yearly return / max drawdown); a strategy that lost money ranks below
    every one that made money. Shows the S&P 500 held over the same days.
 3. Prints recent news headlines for the markets traded, as context only: the pick is made by the numbers.
-4. Prints the winner's next steps sized to --account (scripts/signals.py). Places no orders. Not financial advice.
+4. Prints the winner's next steps sized to --account (scripts/signals.py). Places no orders.
 
 A short period's winner is often the luckiest, not the best: the output says how the pick compares with the
 contest's six-year record.
@@ -185,7 +185,7 @@ def main():
     best, bo = ranked[0]
     print(f"\nPICK: {NAMES[best]}")
     if bo["cagr"] <= 0:
-        print("  No strategy made money in this period. The rules say: stand aside, or paper-trade only.")
+        print("  No strategy made money in this period. The rules say: stand aside.")
     if bo["trades"] < 10:
         print(f"  Only {bo['trades']} trades: too few to tell skill from luck.")
     print(f"  Six-year contest record (2021-2026): {LONG_RUN[best]}. One period's winner is often just the luckiest;"
@@ -202,7 +202,6 @@ def main():
     else:
         eng = signals.replay(signals.STRATS[best], a.data, 30 if best == "claude" else 400)
         (signals.claude_plan(eng, a.account) if best == "claude" else signals.daily_plan(best, eng, a.account))
-    print("\nPaper-trade first. This is what the rules say, not financial advice; nothing was ordered.")
 
 
 if __name__ == "__main__":

@@ -4,6 +4,7 @@
     python scripts/live.py --account 200                      # the best strategy of the last 30 days
     python scripts/live.py --period year --account 5000       # the best since 1 January
     python scripts/live.py grok --account 100000              # one strategy by name
+    python scripts/live.py both --account 1000                # Claude + Gemini sharing one account
     python scripts/live.py claude --account 200 --watch 2     # refresh every 2 minutes; prints a full update
                                                                # only when the plan changes
 
@@ -14,7 +15,7 @@ the current price and the price levels that change it. Sizes are the contest's, 
 Prices: Dukascopy 5-minute bid bars (refreshed each run, usually minutes old) and Yahoo 1-minute bars for QQQ.
 History for the rules is downloaded once a day into ~/.cache/trader-signals/live/. Needs Node.js (npx) for
 Dukascopy. The pick (--period) reuses today's ranking from scripts/pick.py, or runs it (a few minutes, once a day).
-Paper trading: it never places, routes or automates orders. Not financial advice.
+It never places, routes or automates orders: you place them.
 """
 import argparse
 import contextlib
@@ -322,7 +323,7 @@ def desk_claude(eng, scale, account, live, now):
         lines.append(f"  Switched off for now (losing lately): {', '.join(off)}.")
     if any(lots_ok < 0.01 for lots_ok in [account * (r[6] * cl.SIZE * 10.0 / r[7]) / 100 / 100000 for r in cl.TRADES]):
         lines.append("  Under 0.01 lots: most brokers' smallest size is 0.01, so round up and expect bigger swings.")
-    return lines, key, upcoming[0][0] if upcoming else None
+    return lines, key, pd.Timestamp(upcoming[0][0]) if upcoming else None
 
 
 def desk_daily(strategy, eng, scale, account, live, now, forming):
@@ -467,6 +468,18 @@ def desk_chatgpt(eng, scale, account, live, now):
 
 
 def desk(strategy, account, period, picked, quiet_fetch=False):
+    if strategy == "both":                       # Claude + Gemini in one account, each sized from the whole account
+        out, keys, lives, nexts = [], [], {}, []
+        for i, s in enumerate(("claude", "gemini")):
+            lines, key, live, nxt = desk(s, account, period, False, quiet_fetch)
+            lines = lines if i == 0 else lines[1:]
+            lines[1 if i == 0 else 0] = f"=== {NAMES[s]} ==="
+            out += lines + [""]
+            keys.append(key)
+            lives.update(live)
+            nexts += [nxt] if nxt is not None else []
+        out[0] += "  |  Claude + Gemini, one shared account (each sizes from the whole account)"
+        return out, "|".join(keys), lives, min(nexts) if nexts else None
     now = now_utc()
     data, live, forming = prepare(strategy, quiet_fetch)
     days = 30 if strategy in ("claude", "chatgpt") else 400
@@ -486,14 +499,14 @@ def desk(strategy, account, period, picked, quiet_fetch=False):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("strategy", nargs="?", default="auto", choices=["auto"] + sorted(STRATS))
+    ap.add_argument("strategy", nargs="?", default="auto", choices=["auto", "both"] + sorted(STRATS))
     ap.add_argument("--account", type=float, default=10000.0, help="your account size in US dollars")
     ap.add_argument("--period", default="month", help="for auto: month (30 days) or year (since 1 January)")
     ap.add_argument("--watch", type=float, default=0, help="refresh every N minutes until stopped (Ctrl-C)")
     a = ap.parse_args()
     picked = a.strategy == "auto"
     strategy = best_strategy(a.period) if picked else a.strategy
-    footer = ["", "Nothing was ordered: you place every trade yourself. Paper-trade first; not financial advice."]
+    footer = []
     label = "30 days" if a.period == "month" else "year" if a.period == "year" else a.period + " days"
     lines, key, live, nxt = desk(strategy, a.account, label, picked)
     print("\n".join(lines + footer), flush=True)

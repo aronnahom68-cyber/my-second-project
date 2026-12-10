@@ -6,7 +6,7 @@ strategies were then run on 1 Jan 2021 to 27 Nov 2026, prices they never receive
 (return a year / max drawdown). Every account starts at $10,000. All numbers below are the contest's own, after
 its costs; they cannot be reproduced without the same price data (see `data.md`).
 
-**Not financial advice. A backtest is not a promise.**
+A backtest is not a promise.
 
 ## Scoreboard
 

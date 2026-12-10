@@ -1,6 +1,6 @@
 ---
 name: trader
-description: Design, code, backtest and judge systematic trading strategies the way a professional quant would - with explicit rules, realistic costs, a held-out test period, a look-ahead check, cost stress tests and honest reporting. Includes a working bar-by-bar backtester (judge.py) and the four strategies of the "Four AIs build a trading strategy" contest (Claude's forex clock trades, Grok's Nasdaq moving averages, Gemini's IBS dip-buying, ChatGPT's opening-range breakout) with their real results. Use whenever the user wants a trading strategy, a backtest, to test or improve a trading idea, to understand one of the four contest strategies, to size positions or manage risk, or to read a backtest result. Not financial advice; never place live trades.
+description: Design, code, backtest and judge systematic trading strategies the way a professional quant would - with explicit rules, realistic costs, a held-out test period, a look-ahead check, cost stress tests and honest reporting. Includes a working bar-by-bar backtester (judge.py) and the four strategies of the "Four AIs build a trading strategy" contest (Claude's forex clock trades, Grok's Nasdaq moving averages, Gemini's IBS dip-buying, ChatGPT's opening-range breakout) with their real results. Use whenever the user wants to trade one of the four strategies (what to do now, exact sizes in dollars and lots, times, stops, exits), a trading strategy, a backtest, to test or improve a trading idea, to understand one of the four contest strategies, to size positions or manage risk, or to read a backtest result. It guides the user's own trading; it never places orders itself.
 ---
 
 # Trader
@@ -28,7 +28,9 @@ Everything lives next to this file:
 | `scripts/live.py` | Live trade desk, used by `/trade`: the best strategy for the month or year (or a named one), what to hold now with live profit or loss, the next trade with a countdown, today's close decision and its price levels, sized to an account. `--watch N` refreshes and alerts on changes. Places no orders. |
 | `scripts/pick.py` | Ranks all four strategies over this month or year on fresh data, picks the best by Calmar, shows news headlines as context and the winner's next steps for an account. |
 | `references/stock-game.md` | How to run Grok and Gemini in a school stock game (DECA) with ETFs, and which strategies do not fit. |
-| `scripts/signals.py` | What one contest strategy's rules say to do next, sized to an account (paper trading; places no orders). |
+| `scripts/signals.py` | What one contest strategy's rules say to do next, sized to an account. |
+| `references/playbook.md` | **How to trade each strategy for real:** exact rules from the code, times in New York, sizes in dollars and lots for $100 / $1,000 / $10,000, stops, exits, broker needs, who can trade what in the US. **Read before guiding a trade.** |
+| `engine/strategies/claude_and_gemini.py` | Claude and Gemini sharing one account, each at full size, each managing only its own trades. |
 | `templates/strategy_template.py` | Skeleton for a new strategy file. |
 | `references/strategies.md` | The four strategies explained: rules, why they might work, results, weaknesses, lessons. **Read before discussing them.** |
 | `references/judge-api.md` | The `ctx` API, the fill rules, the data format. **Read before writing a strategy.** |
@@ -41,8 +43,10 @@ Source: the contest code is from https://github.com/Revelio-Trading/ai-trading-c
 
 ## Non-negotiable rules
 
-1. **Not financial advice.** Say so once when you present a strategy or result. You do not tell the user to buy or
-   sell anything. You never place, route or automate live orders, and never ask for broker logins or API keys.
+1. **The user places the trades.** You guide with exact amounts, times, stops and exits; you never place, route or
+   automate orders, and never ask for broker logins or API keys. The user knows the risks: do not add disclaimers
+   ("not financial advice", "paper-trade first") to your answers. State real risks as facts and numbers instead
+   (the loss at the stop in dollars, the leverage, a size under the broker minimum).
 2. **Never invent numbers.** Every return, drawdown or ratio you state comes from a run you did in this session,
    or from `references/` (and you say it is the contest's result). If there is no price data, say so and stop at
    code + `check`; do not estimate results.
@@ -108,7 +112,22 @@ Calmar (`benchmark.py`), not just on return.
 ### 6. Report
 Lead with the verdict in one sentence. Then a table: build vs unseen vs buy-and-hold (end value, return a year,
 max drawdown, Calmar, Sharpe, trades), the cost-stress line, the biggest risks, and what would make you drop the
-strategy. Then the "not financial advice / backtests are not promises" line. Keep it plain; define any ratio you use.
+strategy. Keep it plain; define any ratio you use.
+
+## Guiding real trades (the main use)
+
+When the user wants to trade one of the four (or Claude + Gemini together):
+1. Read `references/playbook.md` and the strategy's own file in `engine/strategies/`: answer from the rules, the
+   way the code does it, not from general trading lore.
+2. Run `scripts/live.py <strategy> --account <their dollars>` (or `/trade`) for the plan on live prices: what to
+   hold now, the next trade with its time, size in dollars and lots or units, the stop price, the exit.
+3. Give the user exact numbers for THEIR account: "sell 0.07 lots of USDJPY at 19:55 New York, stop 161.88, close at
+   20:30; the stop would cost $36." Convert times to their time zone if they gave one.
+4. Flag what the broker can break: a size below the 0.01-lot minimum, the leverage needed, markets their country
+   does not offer (see the playbook's US section), a missed entry time (skip it, as the code would).
+5. Explain the why when asked (settlement-day flows, IBS mean reversion, trend filters, opening-range momentum) from
+   `references/strategies.md` and the code's comments.
+Do not lead with backtest history; use it only when the user asks how a strategy has done.
 
 ## When the user asks about the four contest strategies
 Read `references/strategies.md` and answer from it. The headline (unseen years, 2021-01-01 to 2026-11-27, $10,000

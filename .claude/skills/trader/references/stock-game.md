@@ -16,5 +16,3 @@ Things to keep in mind:
 - Grok spends long stretches in cash and may not trade for weeks; Gemini trades more often and swings more.
 - Get today's signals with `/trade` or `python3 scripts/signals.py grok --account <game cash> --fetch` (and
   `gemini`), then enter the orders yourself in the game. Nothing here places orders.
-
-Paper money, but still: this is what the rules say, not financial advice.
