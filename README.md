@@ -3,8 +3,10 @@
 ## Market Desk app
 
 [`app/`](app/README.md): live stocks, live forex, and a guide that follows the four strategies and tells you when to
-buy, sell, hold or wait, sized to your money. It never trades. Runs free on Streamlit Community Cloud (open it on
-your phone) or with `streamlit run app/streamlit_app.py`.
+buy, sell, hold or wait, sized to any amount from $1. It remembers what you bought or skipped and tells you when to
+sell, even after days away, with calendar reminders; an Ask tab answers market questions (full answers need an
+`ANTHROPIC_API_KEY` secret). It never trades. Runs free on Streamlit Community Cloud (open it on your phone) or with
+`streamlit run app/streamlit_app.py`.
 
 ## Trader skill
 

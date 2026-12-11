@@ -1,27 +1,61 @@
 # Market Desk
 
 Live stocks, live forex, and a guide that follows four trading strategies and tells you what to do with your money:
-**buy, sell, hold or wait**, how much, and when. It never places orders and never asks for a broker login.
+**buy, sell, hold or wait**, how much, and when. It remembers what you bought and skipped, so it can tell you when
+to sell what you own. It never places orders and never asks for a broker login.
 
 ## What you see
 
 - **Your next move.** The most urgent instruction across the strategies you follow, with a live countdown to when
-  it happens.
-- **Your money.** Type what you have; it is split equally across the strategies you pick, and every instruction is
-  sized to it (shares for stocks, lots for forex). With borrowing off (the default) no instruction uses more than
-  your money.
+  it happens, drawn over a moving ribbon of light and the price's last hours.
+- **Your money.** Type any amount from $1 (`$250`, `1,250.50`, `10k` and `1m` all work) or tap a preset. It is
+  split equally across the strategies you pick, and every instruction is sized to it. With **fractional shares**
+  on (the default) small amounts still get a buy, such as "Buy $0.33 of SPY"; with it off, an amount too small for
+  one share gets "Not enough for 1 share of SPY". Forex shows lots, or units below 0.01 lots. With borrowing off
+  (the default) no instruction uses more than your money.
 - **Guide.** One card per instruction, most urgent first:
   - **Do it now / Scheduled**: buy or sell, how much, the stop, and the exact time.
   - **Get ready**: what happens if today closes near the current price, or when a set price is crossed.
   - **Holding**: what the rules own now and what ends it.
   - **Waiting**: what has to happen first, and how far the price is from it.
 
-  "Why" on each card opens the conditions behind it and what can go wrong.
+  "Why" on each card opens the conditions behind it and what can go wrong. Buy and sell cards have
+  **I bought it** and **Skip**; tap one so the guide knows what you did.
+- **Mine.** What you own, with your profit or loss, and what to do with each one: hold, sell, or buy back. It also
+  shows what you closed, a log of everything you told it, and **Add a trade** for trades you made on your own.
 - **Stocks** and **Forex.** Live prices with today's line (forex: the last 24 hours), refreshed every few seconds.
-  Badges show what the guide says about a ticker; pick one for a full chart with the guide's trigger and stop lines.
-  The stock watch list is yours to edit.
+  Badges show what the guide says about a ticker; pick one for a full chart with the guide's trigger and stop lines
+  and the price you bought at. The stock watch list is yours to edit.
+- **Ask.** An assistant for anything about the market, your trades or the strategies, such as "What should I do
+  now?" or "What moved the market today?". It sees your money, the guide's cards and what you own, looks up live
+  prices and searches the news. It can't place trades.
 
-Times show in your device's time zone (change it in Settings).
+Times show in your device's time zone (change it in Settings). The motion stops if your device asks for reduced
+motion.
+
+## Memory: it keeps track while the app is closed
+
+Everything you tell it (bought, skipped, sold, your settings) is saved in your browser on this device. When you come
+back, even days later, the guide runs the strategies over what happened since and tells you what to do with each
+thing you own: **"Hold your 10 shares of SPY"**, **"Sell your 0.21 lots of EUR/USD"**, or, if the rules sold while
+you were away, **"Sell your 10 shares of EWJ"** with when that market next opens.
+
+- **Calendar reminders.** In Mine, **Add N reminders to my calendar** downloads a calendar file with the scheduled
+  buys, sells and decisions on screen, each with an alarm 10 minutes before and one on time. Your phone alerts you
+  even if you never open the app. Download it again when new instructions appear.
+- **Backup.** Memory is per browser and per device. In Mine, **Download backup** saves it as a file; restoring that
+  file loads it on another phone or computer. Clearing the browser's site data erases it, so keep a backup.
+- **Forget everything** in Mine clears it.
+
+## The assistant (optional key)
+
+Without a key, Ask answers from the guide itself: what to do now, what you own, and how each strategy works. For the
+full assistant, add an Anthropic API key (create one at https://console.anthropic.com):
+
+- **Streamlit Community Cloud:** your app -> Settings -> Secrets, add `ANTHROPIC_API_KEY = "sk-ant-..."`, save.
+- **On a computer:** `export ANTHROPIC_API_KEY=sk-ant-...` before `streamlit run`.
+
+Each question is billed to that key, usually a few cents.
 
 ## The four strategies
 
@@ -44,7 +78,8 @@ index and gold contracts (needs Node.js for Dukascopy prices).
 
 1. Go to https://share.streamlit.io and sign in with GitHub.
 2. Create app -> repository `my-second-project`, branch `main`, main file path `app/streamlit_app.py` -> Deploy.
-3. Open the link on your phone and add it to your home screen.
+3. Optional: add `ANTHROPIC_API_KEY` in the app's Settings -> Secrets for the full assistant.
+4. Open the link on your phone and add it to your home screen.
 
 ## Run it on a computer
 
@@ -56,5 +91,5 @@ streamlit run app/streamlit_app.py
 ## Data
 
 Yahoo Finance (stocks, ETFs, forex) and Dukascopy 5-minute prices for strategy 1 where Node.js is available.
-Prices run from a few seconds to a few minutes behind the market. Nothing is stored: the app shows only what is
-live now.
+Prices run from a few seconds to a few minutes behind the market. The app shows only what is live now; the only
+thing it keeps is your own memory, in your browser.

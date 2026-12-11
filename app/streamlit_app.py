@@ -1,24 +1,34 @@
 """Market Desk: live stocks, live forex, and a guide that follows four trading strategies.
 
 It never trades and never asks for a broker login. It reads live prices, runs each strategy's own rule file on them,
-and says what to do with the money you enter: buy, sell, hold or wait, how much, and when.
+and says what to do with the money you enter, from $1 up: buy, sell, hold or wait, how much, and when. Tell it what
+you bought or skipped and it remembers (in your browser), so it can say when to sell even after days away.
+An assistant (Claude) answers questions about the market, the strategies and your trades.
 """
 import base64
+import contextlib
+import hashlib
 import html
+import json
+import os
+import re
 import time
 from zoneinfo import ZoneInfo
 
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
-import streamlit.components.v1 as components
 
+from core import assistant as A
 from core import data as D
+from core import look as L
+from core import memory as M
 from core import strategies as S
 
 st.set_page_config(page_title="Market Desk", page_icon="◉", layout="wide", initial_sidebar_state="collapsed")
 
-GREEN, RED, YELLOW, TEAL, BLUE, MUTED = "#30d158", "#ff453a", "#ffd60a", "#64d2ff", "#2997ff", "#8e8e93"
+GREEN, RED, YELLOW, TEAL, BLUE, MUTED, INDIGO = "#30d158", "#ff453a", "#ffd60a", "#64d2ff", "#2997ff", "#8e8e93", \
+    "#5e5ce6"
 VERB = {"BUY": GREEN, "SELL": RED, "HOLD": TEAL, "WAIT": MUTED}
 STOCKS = ["SPY", "QQQ", "EWJ", "GLD", "AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "META", "TSLA", "AMD"]
 STOCK_NAMES = {"SPY": "S&P 500 ETF", "QQQ": "Nasdaq 100 ETF", "EWJ": "Japan ETF", "GLD": "Gold ETF", "AAPL": "Apple",
@@ -28,13 +38,22 @@ FOREX = {"EURUSD=X": ("EUR/USD", "Euro · US dollar"), "JPY=X": ("USD/JPY", "US 
          "GBPUSD=X": ("GBP/USD", "British pound · US dollar"), "AUDUSD=X": ("AUD/USD", "Australian dollar · US dollar"),
          "CAD=X": ("USD/CAD", "US dollar · Canadian dollar"), "CHF=X": ("USD/CHF", "US dollar · Swiss franc"),
          "NZDUSD=X": ("NZD/USD", "New Zealand dollar · US dollar"), "EURJPY=X": ("EUR/JPY", "Euro · Japanese yen")}
-YAHOO = {"EUR/USD": "EURUSD=X", "USD/JPY": "JPY=X", "DAX": "^GDAXI"}        # guide ticker -> Yahoo symbol
+TAPE = {"^GSPC": "S&P 500", "^IXIC": "Nasdaq", "^DJI": "Dow", "NVDA": "Nvidia", "AAPL": "Apple", "MSFT": "Microsoft",
+        "EURUSD=X": "EUR/USD", "JPY=X": "USD/JPY", "GBPUSD=X": "GBP/USD", "GC=F": "Gold", "BTC-USD": "Bitcoin"}
 ZONES = {"Your device": None, "New York": "America/New_York", "Chicago": "America/Chicago",
          "Denver": "America/Denver", "Los Angeles": "America/Los_Angeles", "London": "Europe/London",
          "Frankfurt": "Europe/Berlin", "Tokyo": "Asia/Tokyo", "Sydney": "Australia/Sydney", "UTC": "UTC"}
 PREP_EVERY = {"s1": 120, "s2": 120, "s3": 120, "s4": 60}                   # seconds between price downloads
 ORDER = {"act": 0, "ready": 1, "hold": 2, "wait": 3}
 STATE = {"act": "Scheduled", "ready": "Get ready", "hold": "Holding", "wait": "Waiting"}
+PRESETS = {"$1": 1, "$100": 100, "$1K": 1000, "$10K": 10000, "$91K": 91000}
+VIEWS = ["Guide", "Stocks", "Forex", "Mine", "Ask"]
+SETTINGS = ("money_val", "slots", "mode", "lev", "frac", "refresh", "tz_name", "stocks")
+MARKETS = {"s1": {"EUR/USD": "EURUSD", "USD/JPY": "USDJPY"}, "s2": {"QQQ": "QQQ"},
+           "s3": {"SPY": "US500", "EWJ": "JP225", "GLD": "XAUUSD"}, "s4": {"SPY": "US500", "DAX": "DE40"}}
+MARKETS_ORIG = {"s3": {"US500": "US500", "JP225": "JP225", "XAUUSD": "XAUUSD"}, "s4": {"US500": "US500", "DE40": "DE40"}}
+SUGGEST = ["What should I do now?", "What do I own, and when do I sell?", "Explain strategy 3 simply",
+           "What moved the market today?", "Is $100 enough to start?"]
 esc = html.escape
 
 
@@ -49,107 +68,15 @@ CLOCK = svg_img('<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" 
                 'stroke="#86868b" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/>'
                 '<path d="M12 7v5l3 2"/></svg>', w=15, h=15)
 
-# ------------------------------------------------------------------------------------------------ look
+st.html(L.CSS)
 
-st.html("""<style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@200;400;500;600;700;800&display=swap');
-:root{--text:#f5f5f7;--muted:#86868b;--card:#1c1c1e;--line:rgba(255,255,255,.07);
- --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",Inter,"Helvetica Neue",Arial,sans-serif}
-.stApp{background:radial-gradient(1100px 520px at 50% -180px,rgba(41,151,255,.13),transparent 62%),#000}
-.stApp p, .stApp label, .stApp input, .stApp button p, .stApp li, .md{font-family:var(--font);
- -webkit-font-smoothing:antialiased}
-#MainMenu, header[data-testid="stHeader"], [data-testid="stToolbar"], [data-testid="stDecoration"],
-[data-testid="stStatusWidget"], footer{display:none!important}
-[data-testid="stMainBlockContainer"]{max-width:1160px;padding-top:1rem;padding-bottom:3rem}
-div[data-stale="true"], .stale-element{opacity:1!important;transition:none!important}
-.md-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--text)}
-.md-brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:-.01em}
-.md-logo{width:22px;height:22px;border-radius:7px;
- background:conic-gradient(from 200deg,#2997ff,#a259ff,#ff375f,#ff9f0a,#30d158,#2997ff)}
-.md-status{display:flex;gap:8px;flex-wrap:wrap}
-.md-pill{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;
- background:rgba(255,255,255,.06);color:#c7c7cc;font-size:13px}
-.md-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#30d158;animation:mdpulse 2s infinite}
-.md-dot.off{background:#636366;animation:none}
-@keyframes mdpulse{0%{box-shadow:0 0 0 0 rgba(48,209,88,.55)}70%{box-shadow:0 0 0 9px rgba(48,209,88,0)}
- 100%{box-shadow:0 0 0 0 rgba(48,209,88,0)}}
-.md-h{font-size:clamp(34px,5vw,56px);font-weight:700;letter-spacing:-.035em;line-height:1.05;margin:46px 0 10px;
- color:var(--text)}
-.md-g{background:linear-gradient(90deg,#2997ff,#a259ff 50%,#ff375f);-webkit-background-clip:text;
- background-clip:text;color:transparent}
-.md-lead{font-size:19px;color:var(--muted);max-width:700px;line-height:1.45;margin:0 0 24px}
-.md-sum{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 18px}
-.md-sum span{padding:7px 14px;border-radius:999px;background:var(--card);color:#d1d1d6;font-size:14px}
-.md-sum b{font-weight:700;margin-right:4px;color:#fff}
-.md-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
-.md-card{position:relative;overflow:hidden;background:var(--card);border-radius:22px;padding:22px 22px 18px;
- border:1px solid rgba(255,255,255,.06);transition:transform .25s ease,box-shadow .25s ease,border-color .25s}
-.md-card:hover{transform:translateY(-3px);box-shadow:0 18px 40px rgba(0,0,0,.6);border-color:rgba(255,255,255,.15)}
-.md-card .bar0{position:absolute;left:0;right:0;top:0;height:3px}
-.md-row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
-.md-chip{font-size:12px;font-weight:700;letter-spacing:.06em;padding:5px 10px;border-radius:999px}
-.md-state{font-size:13px;color:var(--muted);margin-left:8px}
-.md-strat{font-size:12px;color:var(--muted);font-weight:500;text-align:right}
-.md-head{font-size:22px;font-weight:650;letter-spacing:-.02em;color:var(--text);line-height:1.25}
-.md-sub{font-size:15px;color:#a1a1a6;margin-top:6px;line-height:1.45}
-.md-when{display:flex;align-items:center;flex-wrap:wrap;gap:6px 7px;margin-top:16px;font-size:14px;color:var(--text)}
-.md-when .lb{color:var(--muted);white-space:nowrap}
-.md-when .tt{white-space:nowrap}
-.md-when .cd{margin-left:auto;font-variant-numeric:tabular-nums;color:#c7c7cc;background:rgba(255,255,255,.07);
- padding:3px 9px;border-radius:999px;font-size:12px;white-space:nowrap}
-.md-bar{margin-top:14px}
-.md-bar .t{height:6px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}
-.md-bar .f{height:100%;border-radius:999px}
-.md-bar .l{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 8px;font-size:12px;color:var(--muted);
- margin-top:6px}
-.md-bar .l span{white-space:nowrap}
-details.md-more{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
-details.md-more summary{cursor:pointer;color:#2997ff;font-size:14px;list-style:none}
-details.md-more summary::-webkit-details-marker{display:none}
-details.md-more summary::after{content:"  +";font-weight:600}
-details[open].md-more summary::after{content:"  \\2212"}
-details.md-more ul{margin:8px 0 0;padding-left:18px;color:#a1a1a6;font-size:13.5px;line-height:1.5}
-details.md-more .rk{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.1em;margin-top:12px}
-.md-err{background:var(--card);border-radius:22px;padding:20px 22px;color:var(--muted);font-size:14px}
-.md-notes{color:#6e6e73;font-size:13px;margin-top:16px;line-height:1.6}
-.md-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
-.md-tile{background:var(--card);border-radius:20px;padding:18px 18px 10px;border:1px solid rgba(255,255,255,.06);
- transition:transform .2s ease,border-color .2s}
-.md-tile:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.16)}
-.md-tile .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
-.md-tk{font-size:17px;font-weight:700;color:var(--text);letter-spacing:-.01em}
-.md-nm{font-size:13px;color:var(--muted);margin-top:1px}
-.md-age{font-size:11px;color:var(--muted);white-space:nowrap;display:flex;align-items:center;gap:6px}
-.md-px{font-size:27px;font-weight:650;letter-spacing:-.02em;color:var(--text);font-variant-numeric:tabular-nums;
- margin-top:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.md-ch{font-size:13px;font-weight:600;padding:3px 8px;border-radius:8px}
-.md-badge{display:inline-block;margin:8px 6px 0 0;font-size:11px;font-weight:700;letter-spacing:.03em;
- padding:3px 9px;border-radius:999px}
-.md-spark{display:block;width:100%;height:58px;margin-top:8px}
-.md-big{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:26px 0 0;color:var(--text)}
-.md-big .tk{font-size:22px;font-weight:700}
-.md-big .px{font-size:44px;font-weight:650;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.md-big .ch{font-size:18px;font-weight:600}
-.md-big .nm{color:var(--muted);font-size:15px}
-.md-foot{margin-top:84px;padding-top:30px;border-top:1px solid var(--line)}
-.md-foot h3{font-size:28px;font-weight:700;letter-spacing:-.02em;color:var(--text);margin:0 0 22px}
-.md-rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:26px}
-.md-rules h4{font-size:15px;color:var(--text);margin:0 0 8px;font-weight:650}
-.md-rules ol{padding-left:18px;color:var(--muted);font-size:13px;line-height:1.55;margin:0}
-.md-fine{color:#6e6e73;font-size:12px;margin-top:30px;line-height:1.6}
-.st-key-controls{background:#1c1c1e;border-radius:24px;padding:18px 22px 8px;border:1px solid rgba(255,255,255,.06)}
-.st-key-money input{font-size:30px!important;font-weight:650!important;letter-spacing:-.02em}
-.st-key-money [data-testid="stNumberInputStepUp"], .st-key-money [data-testid="stNumberInputStepDown"]{display:none}
-.st-key-view{align-self:center;margin-top:34px}
-.st-key-view [role="radiogroup"]{background:#1c1c1e;border-radius:999px;padding:4px;gap:2px}
-.st-key-view button{border:none!important;border-radius:999px!important;background:transparent!important;
- padding:7px 26px!important;min-height:0!important;transition:background .2s}
-.st-key-view button p{color:#a1a1a6!important;font-weight:500;font-size:15px}
-.st-key-view button[aria-checked="true"]{background:#f5f5f7!important}
-.st-key-view button[aria-checked="true"] p{color:#000!important;font-weight:600}
-.st-key-slots button{border-radius:999px!important}
-.md-split{color:var(--muted);font-size:13px;margin:-4px 0 6px}
-</style>""")
+
+@st.cache_resource
+def components():
+    """The animated hero and the browser memory, registered once."""
+    hero = st.components.v2.component("md_hero", css=L.HERO_CSS, js=L.HERO_JS, isolate_styles=True)
+    keeper = st.components.v2.component("md_keeper", js=M.KEEPER_JS)
+    return hero, keeper
 
 
 # ------------------------------------------------------------------------------------------------ helpers
@@ -180,7 +107,9 @@ def when_str(t, tz, now):
         d = "Today"
     elif lt.date() == (ln + pd.Timedelta(days=1)).date():
         d = "Tomorrow"
-    elif (lt - ln) < pd.Timedelta(days=6):
+    elif lt.date() == (ln - pd.Timedelta(days=1)).date():
+        d = "Yesterday"
+    elif abs(lt - ln) < pd.Timedelta(days=6):
         d = f"{lt:%A}"
     else:
         d = f"{lt:%a %-d %b}"
@@ -203,9 +132,20 @@ def countdown(t, now):
 def fmt_px(v, tk=""):
     if v is None or v != v:
         return "-"
-    if tk.endswith("=X"):
+    if tk.endswith("=X") or tk in ("EUR/USD", "USD/JPY"):
         return f"{v:,.3f}" if "JPY" in tk else f"{v:,.4f}"
     return f"{v:,.2f}"
+
+
+def usd(v, sign=False):
+    if v is None or v != v:
+        return "-"
+    s = S.money_text(abs(v))
+    return (("+" if v >= 0 else "−") + s) if sign else (("−" if v < 0 else "") + s)
+
+
+def done(c):
+    return c.get("mem") in ("bought", "skipped")
 
 
 def due(c, now):
@@ -214,7 +154,7 @@ def due(c, now):
 
 def priority(c, now):
     w = c["when"] if c["when"] is not None else now + pd.Timedelta(days=99)
-    return (ORDER[c["kind"]], 0 if due(c, now) else 1, w)
+    return (1 if done(c) else 0, ORDER[c["kind"]], 0 if due(c, now) else 1, w)
 
 
 def us_open(now):
@@ -229,16 +169,191 @@ def fx_open(now):
     return not ((wd == 4 and h >= 17) or wd == 5 or (wd == 6 and h < 17))
 
 
-def embed(page, height):
-    """A small page with its own script (the countdown) in an iframe."""
-    if hasattr(st, "iframe"):
-        st.iframe(page, height=height)
-    else:
-        components.html(page, height=height)
-
-
 def label_of(tk):
     return FOREX[tk][0] if tk in FOREX else tk.replace("^GDAXI", "DAX")
+
+
+def tone(c):
+    if done(c):
+        return "done"
+    if c["kind"] == "wait":
+        return "wait"
+    return {"BUY": "buy", "SELL": "sell", "HOLD": "hold"}.get(c["verb"], "wait")
+
+
+def unit_of(ticker, units):
+    """How a quantity is entered: (word, units per step, number format, step)."""
+    if ticker in ("EUR/USD", "USD/JPY"):
+        return ("lots", 100000.0, "%.2f", 0.01) if (units or 0) / 1e5 >= S.MIN_LOT else ("units", 1.0, "%.2f", 1.0)
+    if ticker in ("US500", "JP225", "XAUUSD", "DE40", "DAX"):
+        return "units", 1.0, "%.3f", 0.1
+    return "shares", 1.0, "%.4f", 1.0
+
+
+def px_fmt(ticker):
+    return "%.3f" if ticker == "USD/JPY" else "%.5f" if ticker == "EUR/USD" else "%.2f"
+
+
+# ------------------------------------------------------------------------------------------------ money
+
+def parse_money(text):
+    s = re.sub(r"[\s$,]|usd", "", str(text).lower())
+    mult = 1.0
+    if s.endswith("k"):
+        mult, s = 1e3, s[:-1]
+    elif s.endswith("m"):
+        mult, s = 1e6, s[:-1]
+    try:
+        v = float(s) * mult
+    except ValueError:
+        return None
+    if not (1 <= v <= 1e10):
+        return None
+    return round(v, 2)
+
+
+def show_money(v):
+    return f"${v:,.2f}" if v < 100 and v != int(v) else f"${v:,.0f}"
+
+
+def on_money():
+    v = parse_money(st.session_state.money_text)
+    st.session_state.money_bad = v is None
+    if v is not None:
+        st.session_state.money_val = v
+        st.session_state.money_text = show_money(v)
+
+
+def on_preset():
+    p = st.session_state.get("preset")
+    if p in PRESETS:
+        st.session_state.money_val = float(PRESETS[p])
+        st.session_state.money_text = show_money(PRESETS[p])
+        st.session_state.money_bad = False
+    st.session_state.preset = None
+
+
+# ------------------------------------------------------------------------------------------------ memory
+
+def mem():
+    return st.session_state.mem
+
+
+def settings_now():
+    return {k: st.session_state.get(k) for k in SETTINGS}
+
+
+def apply_settings(s):
+    if not isinstance(s, dict):
+        return
+    v = s.get("money_val")
+    if isinstance(v, (int, float)) and 1 <= v <= 1e10:
+        st.session_state.money_val = float(v)
+        st.session_state.money_text = show_money(float(v))
+    if isinstance(s.get("slots"), list):
+        st.session_state.slots = [x for x in s["slots"] if x in S.SLOTS]
+    if s.get("mode") in ("etf", "orig"):
+        st.session_state.mode = s["mode"]
+    for k in ("lev", "frac"):
+        if isinstance(s.get(k), bool):
+            st.session_state[k] = s[k]
+    if s.get("refresh") in (5, 10, 15, 30, 60):
+        st.session_state.refresh = s["refresh"]
+    if s.get("tz_name") in ZONES:
+        st.session_state.tz_name = s["tz_name"]
+    if isinstance(s.get("stocks"), list):
+        st.session_state.stocks = [str(x)[:12] for x in s["stocks"]][:40]
+
+
+def adopt(loaded):
+    """The memory came back from the browser: use it (keeping anything done here before it arrived)."""
+    m = M.clean((loaded or {}).get("mem"))
+    cur = mem()
+    ids = {t["id"] for t in m["trades"]}
+    m["trades"] += [t for t in cur["trades"] if t["id"] not in ids]
+    m["decisions"].update(cur["decisions"])
+    m["log"] = (cur["log"] + m["log"])[:80]
+    m["rev"] = max(m["rev"], cur["rev"]) + (1 if cur["rev"] else 0)
+    apply_settings(m.get("settings"))
+    st.session_state.mem = m
+    st.session_state.mem_ready = True
+    st.session_state.mem_error = (loaded or {}).get("error")
+
+
+def cb_bought(c, uid, mult):
+    q, p = st.session_state.get(f"bq-{uid}") or 0, st.session_state.get(f"bp-{uid}") or 0
+    if q > 0 and p > 0:
+        M.bought(mem(), c, q * mult, p)
+        st.toast(f"Saved. The guide follows your {c['ticker']} now.", icon=":material/check_circle:")
+
+
+def cb_skip(key, what):
+    M.skipped(mem(), key, what)
+
+
+def cb_undo(key):
+    M.undo(mem(), key)
+
+
+def cb_sold(ids, uid, mult, what):
+    q, p = st.session_state.get(f"sq-{uid}") or 0, st.session_state.get(f"sp-{uid}") or 0
+    if q > 0 and p > 0:
+        M.sold(mem(), ids, q * mult, p)
+        st.toast(f"Closed {what}. Nice and tidy.", icon=":material/check_circle:")
+
+
+def cb_own(c, uid, mult):
+    q, p = st.session_state.get(f"oq-{uid}") or 0, st.session_state.get(f"op-{uid}") or 0
+    r = (c.get("rule_trades") or [{}])[0]
+    if q > 0 and p > 0:
+        M.add(mem(), c["slot"], c["ticker"], c["market"], c["side"], q * mult, p, at=r.get("entry_time"),
+              plan=r.get("entry_time"))
+
+
+def cb_not_mine(c):
+    M.not_mine(mem(), c["slot"], c.get("rule_trades") or [], c["ticker"])
+
+
+def cb_unskip(c):
+    M.unskip(mem(), c["slot"], c.get("rule_trades") or [])
+
+
+def cb_remove(tid):
+    M.remove(mem(), tid)
+
+
+def cb_add():
+    ss = st.session_state
+    slot = None if ss.add_slot == "own" else ss.add_slot
+    tk = (ss.get("add_tk_own") or "").strip().upper() if slot is None else ss.get("add_tk")
+    q, p = ss.get("add_q") or 0, ss.get("add_p") or 0
+    if not tk or q <= 0 or p <= 0:
+        ss.add_msg = "Fill in the ticker, how many, and the price."
+        return
+    mult = 1e5 if tk in ("EUR/USD", "USD/JPY") and ss.get("add_unit", "lots") == "lots" else 1.0
+    market = (MARKETS_ORIG if ss.mode == "orig" and slot in MARKETS_ORIG else MARKETS).get(slot, {}).get(tk) \
+        if slot else None
+    day = pd.Timestamp(ss.get("add_day") or D.now_utc().date())
+    at = D.now_utc() if day.date() >= D.now_utc().date() else day + pd.Timedelta(hours=15)
+    M.add(mem(), slot, tk, market, -1 if ss.add_side == "Sell short" else 1, q * mult, p, at=at, plan=at)
+    ss.add_msg = f"Added {tk}."
+
+
+def cb_forget():
+    m = M.fresh()
+    m["rev"] = mem()["rev"] + 1
+    m["settings"] = settings_now()
+    st.session_state.mem = m
+
+
+def cb_restore():
+    raw = st.session_state.get("restore_raw")
+    if raw:
+        m = M.clean(raw)
+        m["rev"] = max(m["rev"], mem()["rev"]) + 1
+        st.session_state.mem = m
+        apply_settings(m.get("settings"))
+        st.session_state.restore_raw = None
 
 
 # ------------------------------------------------------------------------------------------------ data (cached)
@@ -252,14 +367,15 @@ def prepared(slot, mode, bucket):
 
 
 @st.cache_data(ttl=900, show_spinner=False, max_entries=200)
-def guide_for(slot, mode, pbucket, gbucket, money, leverage, tz):
+def guide_for(slot, mode, pbucket, gbucket, money, leverage, tz, frac):
     P = prepared(slot, mode, pbucket)
     if P.get("error"):
-        return {"cards": [], "notes": [], "error": P["error"]}
-    return S.guide(slot, P, money, leverage, tz)
+        return {"cards": [], "notes": [], "error": P["error"], "rules": {"open": [], "closed": []}, "live": {},
+                "alias": {}}
+    return S.guide(slot, P, money, leverage, tz, frac)
 
 
-@st.cache_data(ttl=300, show_spinner=False, max_entries=60)
+@st.cache_data(ttl=300, show_spinner=False, max_entries=80)
 def snap(tickers, bucket):
     try:
         return D.snapshot(list(tickers))
@@ -275,28 +391,36 @@ def chart_bars(tk, bucket):
         return pd.DataFrame()
 
 
-def all_guides(slots, mode, money, leverage, tz):
+def all_guides(slots, mode, money, leverage, tz, frac):
     t = time.time()
     each = round(money / max(len(slots), 1), 2)
-    return {s: guide_for(s, "orig" if s == "s1" else mode, int(t // PREP_EVERY[s]), int(t // 30), each, leverage, tz)
-            for s in slots}
+    return {s: guide_for(s, "orig" if s == "s1" else mode, int(t // PREP_EVERY[s]), int(t // 30), each, leverage, tz,
+                         frac) for s in slots}
 
 
-# ------------------------------------------------------------------------------------------------ pieces
+def api_key():
+    try:
+        k = st.secrets.get("ANTHROPIC_API_KEY")
+    except Exception:
+        k = None
+    return k or os.environ.get("ANTHROPIC_API_KEY")
+
+
+# ------------------------------------------------------------------------------------------------ cards
 
 def card_html(c, tz, now):
-    col = VERB.get(c["verb"], MUTED) if c["kind"] != "wait" else MUTED
-    is_due = due(c, now)
-    state = "Do it now" if is_due else STATE[c["kind"]]
-    chip = "GET READY · " + c["verb"] if c["kind"] == "ready" else c["verb"]
+    is_due = due(c, now) and not done(c)
+    state = {"bought": "Done", "skipped": "Skipped"}.get(c.get("mem")) or ("Do it now" if is_due else STATE[c["kind"]])
+    chip = ("GET READY · " + c["verb"]) if c["kind"] == "ready" else c["verb"]
+    tag = {"mine": "YOURS", "out": "YOURS", "bought": "YOURS"}.get(c.get("mem"), "")
     when = ""
-    if c["when"] is not None:
+    if c["when"] is not None and not done(c):
         t = "Now" if is_due or c["when_text"] == "Now" else when_str(c["when"], tz, now)
         lb = c["when_text"] if c["when_text"] not in ("", "Now") else ""
         cd = "" if t == "Now" else f'<span class="cd">{countdown(c["when"], now)}</span>'
         when = f'<div class="md-when">{CLOCK}<span class="lb">{esc(lb)}</span><span class="tt">{esc(t)}</span>{cd}</div>'
     bar = ""
-    if c["level"] is not None and c["price"]:
+    if c["level"] is not None and c["price"] and not done(c):
         dist = (c["level"] / c["price"] - 1) * 100
         fill = max(4.0, min(100.0, 100 - abs(dist) * 12))
         if c["stop"] is not None and abs(c["level"] - c["stop"]) < 1e-9:
@@ -305,100 +429,188 @@ def card_html(c, tz, now):
             what = f"Exit on a close {c['dir']} {S.px_text(c['level'])}"
         else:
             what = f"Trigger: {c['dir']} {S.px_text(c['level'])}"
-        bar = (f'<div class="md-bar"><div class="t"><div class="f" style="width:{fill:.0f}%;background:{col}"></div>'
-               f'</div><div class="l"><span>Now {S.px_text(c["price"])}</span><span>{esc(what)} · '
-               f'{abs(dist):.1f}% away</span></div></div>')
+        bar = (f'<div class="md-bar"><div class="t"><div class="f" style="width:{fill:.0f}%"></div></div>'
+               f'<div class="l"><span>Now {S.px_text(c["price"])}</span><span>{esc(what)} · {abs(dist):.1f}% away'
+               f'</span></div></div>')
+    you = ""
+    if c.get("mem") == "bought":
+        mine = c.get("mine") or []
+        q = sum(t["qty"] for t in mine)
+        px = mine[0]["price"] if mine else None
+        short = bool(mine) and mine[0]["side"] < 0
+        you = (f'<div class="md-you">✓ You {"sold" if short else "bought"} {esc(M._qty_word(mine[0], q))} at '
+               f'{S.px_text(px)} · the guide tells you when to {"buy it back" if short else "sell"}</div>'
+               if mine else "")
+    elif c.get("mem") == "skipped":
+        you = '<div class="md-you">You skipped this one</div>'
+    elif c.get("pl"):
+        pl, pct = c["pl"]
+        col = GREEN if (pl if pl is not None else pct) >= 0 else RED
+        money = f"{usd(pl, True)} " if pl is not None else ""
+        you = (f'<div class="md-you">Your trade <span class="pl" style="color:{col}">{money}({round(pct, 2) + 0:+.2f}%)</span>'
+               f'</div>')
+    elif c.get("mem") == "unknown":
+        you = '<div class="md-ask">Did you take this trade? Say so and the guide follows it for you.</div>'
     why = "".join(f"<li>{esc(w)}</li>" for w in c["why"])
     risks = "".join(f"<li>{esc(r)}</li>" for r in c["risks"])
     more = (f'<details class="md-more"><summary>Why</summary><ul>{why}</ul>'
-            f'<div class="rk">What can go wrong</div><ul>{risks}</ul></details>')
-    return (f'<div class="md-card"><div class="bar0" style="background:{col}"></div><div class="md-row"><div>'
-            f'<span class="md-chip" style="color:{col};background:{rgba(col, .15)}">{esc(chip)}</span>'
-            f'<span class="md-state">{state}</span></div><div class="md-strat">{c["n"]} · '
-            f'{esc(S.SLOTS[c["slot"]]["short"])}</div></div><div class="md-head">{esc(c["headline"])}</div>'
-            f'<div class="md-sub">{esc(c["sub"])}</div>{when}{bar}{more}</div>')
+            f'<div class="rk">What can go wrong</div><ul>{risks}</ul></details>') if not done(c) else ""
+    return (f'<div class="md"><div class="md-row"><div><span class="md-chip{" rdy" if c["kind"] == "ready" else ""}">'
+            f'{esc(chip)}</span>{f"<span class=md-tag>{tag}</span>" if tag else ""}<span class="md-state">{state}'
+            f'</span></div><div class="md-strat">{c["n"]} · {esc(S.SLOTS[c["slot"]]["short"])}</div></div>'
+            f'<div class="md-head">{esc(c["headline"])}</div><div class="md-sub">{esc(c["sub"])}</div>{you}{when}'
+            f'{bar}{more}</div>')
 
 
-def cards_block(guides, slots, tz, now, summary=True):
-    cards = sorted([c for s in slots for c in guides[s]["cards"]], key=lambda c: priority(c, now))
-    parts = []
+def uid_of(c, used):
+    base = hashlib.md5(f"{c['slot']}|{c['ticker']}|{c['kind']}|{c.get('action')}|{c.get('key')}|{c['verb']}|"
+                       f"{c.get('mem')}".encode()).hexdigest()[:8]
+    uid, n = base, 2
+    while uid in used:
+        uid, n = f"{base}{n}", n + 1
+    used.add(uid)
+    return uid
+
+
+def bought_popover(c, uid, label="I bought it", icon=":material/check:"):
+    word, mult, fmt, step = unit_of(c["ticker"], c.get("units"))
+    with st.popover(label, icon=icon):
+        st.number_input(f"How many {word}", min_value=0.0, value=float((c.get("units") or 0) / mult), format=fmt,
+                        step=step, key=f"bq-{uid}")
+        st.number_input("At what price", min_value=0.0, value=float(c.get("px") or c.get("price") or 0),
+                        format=px_fmt(c["ticker"]), key=f"bp-{uid}")
+        st.button("Save", type="primary", key=f"bs-{uid}", on_click=cb_bought, args=(c, uid, mult), width="stretch")
+
+
+def close_word(trades):
+    """Closing a short means buying it back."""
+    return "I bought it back" if trades and all(t["side"] < 0 for t in trades) else "I sold it"
+
+
+def sold_popover(ids, ticker, qty, px, uid, label="I sold it"):
+    word, mult, fmt, step = unit_of(ticker, qty)
+    with st.popover(label, icon=":material/sell:"):
+        st.number_input(f"How many {word}", min_value=0.0, value=float(qty / mult), format=fmt, step=step,
+                        key=f"sq-{uid}")
+        st.number_input("At what price", min_value=0.0, value=float(px or 0), format=px_fmt(ticker), key=f"sp-{uid}")
+        st.button("Save", type="primary", key=f"ss-{uid}", on_click=cb_sold, args=(ids, uid, mult, ticker),
+                  width="stretch")
+
+
+def own_popover(c, uid):
+    word, mult, fmt, step = unit_of(c["ticker"], c.get("units"))
+    r = (c.get("rule_trades") or [{}])[0]
+    with st.popover("I own it", icon=":material/check:"):
+        st.number_input(f"How many {word}", min_value=0.0, value=float((c.get("units") or 0) / mult), format=fmt,
+                        step=step, key=f"oq-{uid}")
+        st.number_input("At what price", min_value=0.0, value=float(r.get("entry") or c.get("px") or 0),
+                        format=px_fmt(c["ticker"]), key=f"op-{uid}")
+        st.button("Save", type="primary", key=f"os-{uid}", on_click=cb_own, args=(c, uid, mult), width="stretch")
+
+
+def actions(c, uid):
+    st_ = c.get("mem")
+    act = c.get("action")
+    if act == "open" and c.get("key"):
+        if st_ in ("bought", "skipped"):
+            st.button("Undo", key=f"u-{uid}", on_click=cb_undo, args=(c["key"],), type="tertiary",
+                      icon=":material/undo:")
+        elif c["kind"] in ("act", "ready"):
+            with st.container(horizontal=True, gap="small"):
+                if c["kind"] == "act":
+                    bought_popover(c, uid, "I sold it" if c.get("side", 1) < 0 else "I bought it")
+                st.button("Skip", key=f"k-{uid}", on_click=cb_skip, args=(c["key"], c["headline"]),
+                          icon=":material/close:")
+    elif st_ in ("mine", "out") and act in ("hold", "close"):
+        mine = c.get("mine") or []
+        sold_popover([t["id"] for t in mine], c["ticker"], c.get("sell_qty") or sum(t["qty"] for t in mine),
+                     c.get("px") or c.get("price"), uid, close_word(mine))
+    elif st_ == "unknown":
+        with st.container(horizontal=True, gap="small"):
+            own_popover(c, uid)
+            st.button("Not mine", key=f"n-{uid}", on_click=cb_not_mine, args=(c,), icon=":material/close:")
+
+
+def render_cards(cards, tz, now, summary=True, buttons=True):
+    used = set()
     if summary:
-        n = {k: sum(c["kind"] == k for c in cards) for k in ORDER}
-        n_due = sum(due(c, now) for c in cards)
+        live = [c for c in cards if not done(c)]
+        n = {k: sum(c["kind"] == k for c in live) for k in ORDER}
+        n_due = sum(due(c, now) for c in live)
+        mine = sum(c.get("mem") in ("mine", "out") for c in live)
         bits = [(n_due, "to do now"), (n["act"] - n_due, "scheduled"), (n["ready"], "to get ready for"),
-                (n["hold"], "holding"), (n["wait"], "waiting")]
-        parts.append('<div class="md-sum">' + "".join(f"<span><b>{k}</b>{t}</span>" for k, t in bits if k) + "</div>")
+                (n["hold"], "holding"), (mine, "yours"), (n["wait"], "waiting")]
+        st.html('<div class="md md-sum">' + "".join(f"<span><b>{k}</b>{t}</span>" for k, t in bits if k) + "</div>")
+    for r in range(0, len(cards), 3):
+        cols = st.columns(3, gap="medium")
+        for j, c in enumerate(cards[r:r + 3]):
+            uid = uid_of(c, used)
+            now_cls = "now" if due(c, now) and not done(c) else "x"
+            with cols[j]:
+                with st.container(key=f"c-{uid}-{tone(c)}-d{min(r + j, 9)}-{now_cls}"):
+                    st.html(card_html(c, tz, now))
+                    if buttons:
+                        actions(c, uid)
+
+
+def errors_and_notes(guides, slots):
     errs = [(s, guides[s]["error"]) for s in slots if guides[s]["error"]]
-    grid = "".join(card_html(c, tz, now) for c in cards)
-    grid += "".join(f'<div class="md-err"><b>{S.SLOTS[s]["n"]} · {esc(S.SLOTS[s]["name"])}</b><br>'
-                    f"Couldn't load prices just now. It tries again in a minute.<br><small>{esc(e[:160])}</small>"
-                    f"</div>" for s, e in errs)
-    parts.append(f'<div class="md-grid">{grid}</div>')
+    if errs:
+        st.html('<div class="md md-tiles">' + "".join(
+            f'<div class="md-err"><b>{S.SLOTS[s]["n"]} · {esc(S.SLOTS[s]["name"])}</b><br>'
+            f"Couldn't load prices just now. It tries again in a minute.<br><small>{esc(e[:160])}</small></div>"
+            for s, e in errs) + "</div>")
     notes = [f"{S.SLOTS[s]['short']}: {n}" for s in slots for n in guides[s]["notes"]]
     if notes:
-        parts.append('<div class="md-notes">' + "<br>".join(esc(n) for n in notes) + "</div>")
-    st.html('<div class="md">' + "".join(parts) + "</div>")
+        st.html('<div class="md md-notes">' + "<br>".join(esc(n) for n in notes) + "</div>")
 
 
-def hero(guides, slots, tz, now):
-    cards = sorted([c for s in slots for c in guides[s]["cards"]], key=lambda c: priority(c, now))
-    if not cards:
-        eyebrow, tag, head, sub, col, target, at = ("Market Desk", "Hang tight.", "Prices are loading",
-                                                    "The guide tries again in a minute.", MUTED, None, "")
-    else:
-        c = cards[0]
-        col = VERB.get(c["verb"], MUTED) if c["kind"] != "wait" else MUTED
-        tag = {"act": "Act now." if due(c, now) else "Your next move.", "ready": "Get ready.",
-               "hold": "Hold steady.", "wait": "Nothing to do. Yet."}[c["kind"]]
-        head, sub = c["headline"], c["sub"]
-        eyebrow = f"{c['n']} · {S.SLOTS[c['slot']]['name']}"
-        target = None if c["when"] is None or due(c, now) else int(pd.Timestamp(c["when"]).value // 10**6)
-        lb = c["when_text"] if c["when_text"] not in ("", "Now") else ""
-        at = "" if c["when"] is None else (f"{lb} · " if lb else "") + when_str(c["when"], tz, now)
-        if due(c, now):
-            at = "Now"
-    now_html = '"<div class=now>Now</div>"' if at == "Now" else '""'
-    embed(f"""<!doctype html><html><head><style>
-html,body{{margin:0;background:transparent;color:#f5f5f7;overflow:hidden;
- font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,"Helvetica Neue",Arial,sans-serif;
- -webkit-font-smoothing:antialiased}}
-.w{{text-align:center;padding:30px 12px 0}}
-.e{{font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#86868b}}
-h1{{font-size:clamp(42px,7.6vw,88px);line-height:1.04;letter-spacing:-.045em;margin:14px 0 0;font-weight:800;
- background:linear-gradient(90deg,#2997ff,#a259ff 42%,#ff375f 78%,#ff9f0a);-webkit-background-clip:text;
- background-clip:text;color:transparent;animation:up .9s cubic-bezier(.2,.7,.2,1) both}}
-.h{{font-size:clamp(22px,3.2vw,34px);font-weight:650;letter-spacing:-.02em;margin-top:18px;
- animation:up .9s .12s cubic-bezier(.2,.7,.2,1) both}}
-.h i{{display:inline-block;width:12px;height:12px;border-radius:50%;background:{col};margin-right:12px;
- vertical-align:middle;box-shadow:0 0 18px {col}}}
-.s{{font-size:clamp(15px,1.8vw,19px);color:#86868b;margin-top:8px;animation:up .9s .2s both}}
-.c{{display:flex;justify-content:center;gap:clamp(16px,3.4vw,40px);margin-top:26px;animation:up .9s .28s both}}
-.u .n{{font-size:clamp(36px,5vw,58px);font-weight:200;font-variant-numeric:tabular-nums;letter-spacing:-.02em}}
-.u .k{{font-size:11px;color:#86868b;text-transform:uppercase;letter-spacing:.16em;margin-top:2px}}
-.now{{font-size:clamp(36px,5vw,58px);font-weight:700;color:{col}}}
-.a{{color:#86868b;font-size:14px;margin-top:12px}}
-@keyframes up{{from{{opacity:0;transform:translateY(14px)}}to{{opacity:1;transform:none}}}}
-</style></head><body><div class="w"><div class="e">{esc(eyebrow)}</div><h1>{esc(tag)}</h1>
-<div class="h"><i></i>{esc(head)}</div><div class="s">{esc(sub)}</div><div class="c" id="c"></div>
-<div class="a">{esc(at)}</div></div>
-<script>
-const T={'null' if target is None else target};
-function tick(){{const el=document.getElementById('c');
- if(T===null){{el.innerHTML={now_html};return;}}
- let d=Math.floor((T-Date.now())/1000); if(d<=0){{el.innerHTML='<div class="now">Now</div>';return;}}
- const days=Math.floor(d/86400); d%=86400; const h=Math.floor(d/3600); d%=3600; const m=Math.floor(d/60), s=d%60;
- const p=[]; if(days) p.push([days,'days']); p.push([h,'hrs'],[m,'min'],[s,'sec']);
- el.innerHTML=p.map(([n,k])=>'<div class="u"><div class="n">'+String(n).padStart(2,'0')+'</div><div class="k">'+k+
- '</div></div>').join('');}}
-tick(); setInterval(tick,1000);
-</script></body></html>""", 420)
+# ------------------------------------------------------------------------------------------------ hero
+
+def hero(cards, tz, now, empty=False):
+    mount, _ = components()
+    live = [c for c in cards if not done(c)]
+    if empty or not live:
+        d = {"sig": "empty", "eyebrow": "Market Desk", "tag": "Pick a strategy." if empty else "Hang tight.",
+             "head": "Enter any amount from $1" if empty else "Prices are loading",
+             "sub": "Then choose the strategies to follow" if empty else "The guide tries again in a minute.",
+             "color": BLUE, "target": None, "now": False, "at": "", "line": [], "chip": ""}
+        mount(key="hero", data=d)
+        return
+    c = live[0]
+    col = VERB.get(c["verb"], MUTED) if c["kind"] != "wait" else MUTED
+    is_due = due(c, now)
+    tag = {"act": "Act now." if is_due else "Your next move.", "ready": "Get ready.",
+           "hold": "Hold steady.", "wait": "Nothing to do. Yet."}[c["kind"]]
+    if c.get("mem") == "out":
+        tag = "Time to sell." if is_due else "Sell next."
+    target = None if c["when"] is None or is_due else int(pd.Timestamp(c["when"]).value // 10**6)
+    lb = c["when_text"] if c["when_text"] not in ("", "Now") else ""
+    at = "Now" if is_due else ("" if c["when"] is None else (f"{lb} · " if lb else "") + when_str(c["when"], tz, now))
+    ysym = M.yahoo_of(c["ticker"])
+    r = snap((ysym,), int(time.time() // 60)).get(ysym)
+    line, chip, lcol = [], "", col
+    if r is not None and len(r["line"]) > 1:
+        v = [float(x) for x in r["line"]]
+        step = max(1, len(v) // 160)
+        line = v[::step] + ([v[-1]] if (len(v) - 1) % step else [])
+        up = r["chg"] >= 0 if r["chg"] == r["chg"] else True
+        lcol = GREEN if up else RED
+        chg = "" if r["chg"] != r["chg"] else f"  {r['chg']:+.2f}%"
+        chip = f"{c['ticker']}  {fmt_px(float(r['price']), ysym)}{chg}"
+    d = {"sig": f"{tag}|{c['headline']}", "eyebrow": f"{c['n']} · {S.SLOTS[c['slot']]['name']}", "tag": tag,
+         "head": c["headline"], "sub": c["sub"], "color": col, "target": target, "now": is_due, "at": at,
+         "line": line, "line_color": lcol, "chip": chip}
+    mount(key="hero", data=d)
 
 
-def spark(line, prev, col, uid, slots):
+# ------------------------------------------------------------------------------------------------ live tiles
+
+def spark(line, prev, col, uid, slots, draw):
     n = len(line)
     if n < 2:
         return ""
-    W, H, P = 300, 64, 4
+    W, H, P = 300, 64, 6
     vals = list(line) + ([prev] if prev == prev else [])
     lo, hi = min(vals), max(vals)
     hi = hi if hi - lo > 1e-12 else lo + 1
@@ -410,29 +622,39 @@ def spark(line, prev, col, uid, slots):
     if prev == prev:
         yb = P + (hi - prev) / (hi - lo) * (H - 2 * P)
         base = (f'<line x1="0" x2="{W}" y1="{yb:.1f}" y2="{yb:.1f}" stroke="#48484a" stroke-width="1" '
-                f'stroke-dasharray="2 4" vector-effect="non-scaling-stroke"/>')
-    return svg_img(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" preserveAspectRatio="none"><defs>'
-            f'<linearGradient id="sg{uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{col}" '
-            f'stop-opacity=".30"/><stop offset="1" stop-color="{col}" stop-opacity="0"/></linearGradient></defs>'
-            f'<path d="{area}" fill="url(#sg{uid})"/>{base}<path d="{d}" fill="none" stroke="{col}" stroke-width="2" '
-            f'stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>', cls="md-spark")
+                f'stroke-dasharray="2 4"/>')
+    anim = ('<style>.ln{stroke-dasharray:1;stroke-dashoffset:1;animation:dr 1.6s cubic-bezier(.3,.7,.2,1) forwards}'
+            '.ar{opacity:0;animation:fa 1.2s .5s ease forwards}.dt{opacity:0;animation:fa .6s 1.4s ease forwards}'
+            '@keyframes dr{to{stroke-dashoffset:0}}@keyframes fa{to{opacity:1}}</style>') if draw else ""
+    x, y = pts[-1]
+    dot = (f'<g class="dt"><circle cx="{x:.1f}" cy="{y:.1f}" r="7" fill="{col}" opacity=".25"><animate '
+           f'attributeName="r" values="3;9;3" dur="2.2s" repeatCount="indefinite"/><animate attributeName="opacity" '
+           f'values=".45;0;.45" dur="2.2s" repeatCount="indefinite"/></circle><circle cx="{x:.1f}" cy="{y:.1f}" '
+           f'r="2.6" fill="{col}"/></g>')
+    return svg_img(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" preserveAspectRatio="none">{anim}'
+                   f'<defs><linearGradient id="sg{uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" '
+                   f'stop-color="{col}" stop-opacity=".30"/><stop offset="1" stop-color="{col}" stop-opacity="0"/>'
+                   f'</linearGradient></defs><path class="ar" d="{area}" fill="url(#sg{uid})"/>{base}'
+                   f'<path class="ln" pathLength="1" d="{d}" fill="none" stroke="{col}" stroke-width="2" '
+                   f'stroke-linejoin="round" stroke-linecap="round"/>{dot}</svg>', cls="md-spark")
 
 
-def badges_by_ticker(guides, slots, tz, now):
+def badges_by_ticker(cards, tz, now):
     out = {}
-    for s in slots:
-        for c in guides[s]["cards"]:
-            if c["kind"] == "wait":
-                continue
-            col = VERB.get(c["verb"], MUTED)
-            text = ("Holding" if c["kind"] == "hold" else
-                    f"{'Get ready: ' if c['kind'] == 'ready' else ''}{c['verb']}"
-                    + ("" if c["when"] is None else " · " + ("now" if due(c, now) else when_str(c["when"], tz, now))))
-            out.setdefault(YAHOO.get(c["ticker"], c["ticker"]), []).append((text, col, c))
+    for c in cards:
+        if c["kind"] == "wait" or done(c):
+            continue
+        col = VERB.get(c["verb"], MUTED)
+        text = ("Yours · " if c.get("mem") in ("mine", "out") else "") + (
+            "Holding" if c["kind"] == "hold" else
+            f"{'Get ready: ' if c['kind'] == 'ready' else ''}{c['verb']}"
+            + ("" if c["when"] is None else " · " + ("now" if due(c, now) else when_str(c["when"], tz, now))))
+        out.setdefault(M.yahoo_of(c["ticker"]), []).append((text, col, c))
     return out
 
 
-def tiles(q, tickers, badges, fx, now):
+def tiles(q, tickers, badges, fx, now, first):
+    last = st.session_state.setdefault("last_px", {})
     out = []
     for i, tk in enumerate(tickers):
         r = q.get(tk)
@@ -445,14 +667,19 @@ def tiles(q, tickers, badges, fx, now):
         col = GREEN if up else RED
         chg = "" if r["chg"] != r["chg"] else (f'<span class="md-ch" style="color:{col};background:{rgba(col, .14)}">'
                                                f'{r["chg"]:+.2f}%</span>')
+        p0, p = last.get(tk), float(r["price"])
+        flash = "" if p0 is None or p0 == p else (" tk-up" if p > p0 else " tk-dn")
+        last[tk] = p
         fresh = now - r["time"] <= pd.Timedelta(minutes=20)
         age = '<span class="md-dot"></span>Live' if fresh else ("Closed" if fx else "At close")
         b = "".join(f'<span class="md-badge" style="color:{c};background:{rgba(c, .15)}">{esc(t)}</span>'
                     for t, c, _ in badges.get(tk, []))
-        out.append(f'<div class="md-tile"><div class="top"><div><div class="md-tk">{esc(label_of(tk))}</div>'
-                   f'<div class="md-nm">{esc(name)}</div></div><div class="md-age">{age}</div></div>'
-                   f'<div class="md-px">{fmt_px(r["price"], tk)}{chg}</div>{b}'
-                   f'{spark(r["line"], r["prev"], col, i, 288 if fx else 78)}'
+        delay = f' style="animation-delay:{i * 0.05:.2f}s"' if first else ""
+        out.append(f'<div class="md-tile{" in" if first else ""}"{delay}><div class="top"><div>'
+                   f'<div class="md-tk">{esc(label_of(tk))}</div><div class="md-nm">{esc(name)}</div></div>'
+                   f'<div class="md-age">{age}</div></div><div class="md-px{flash}"><span class="v">'
+                   f'{fmt_px(p, tk)}</span>{chg}</div>{b}'
+                   f'{spark(r["line"], r["prev"], col, i, 288 if fx else 78, first)}'
                    f'<div class="md-nm" style="font-size:11px;margin-top:2px">{"Last 24 hours" if fx else "Today"}'
                    f'</div></div>')
     st.html(f'<div class="md md-tiles">{"".join(out)}</div>')
@@ -482,13 +709,20 @@ def chart(tk, r, marks, tz, fx):
         for v, what in ((c["level"], "Trigger" if c["kind"] != "hold" else "Exit line"), (c["stop"], "Stop")):
             if v is not None and abs(v / y.iloc[-1] - 1) < 0.08 and not any(abs(v - w[0]) < 1e-9 for w in lines):
                 lines.append((v, f"{what} {S.px_text(v)}", RED if what == "Stop" else c_col, "dash"))
+        for t in (c.get("mine") or []) if c.get("mem") in ("mine", "out") else []:
+            v = t["price"]
+            if abs(v / y.iloc[-1] - 1) < 0.08 and not any(abs(v - w[0]) < 1e-9 for w in lines):
+                lines.append((v, f"You {'sold' if t['side'] < 0 else 'bought'} {S.px_text(v)}", INDIGO, "dot"))
     for v, *_ in lines:
         lo, hi = min(lo, v), max(hi, v)
     pad = (hi - lo) * 0.08 or hi * 0.001
-    fig = go.Figure(go.Scatter(x=x, y=y, mode="lines", line=dict(color=col, width=2.2), fill="tozeroy",
+    fig = go.Figure(go.Scatter(x=x, y=y, mode="lines", line=dict(color=col, width=2.2, shape="spline", smoothing=0.4),
+                               fill="tozeroy",
                                fillgradient=dict(type="vertical", start=lo - pad, stop=float(y.max()),
                                                  colorscale=[[0, rgba(col, 0)], [1, rgba(col, .30)]]),
                                hovertemplate=hover + "<br>%{x|%-I:%M %p}<extra></extra>"))
+    fig.add_trace(go.Scatter(x=[x[-1]], y=[y.iloc[-1]], mode="markers", hoverinfo="skip",
+                             marker=dict(size=14, color=rgba(col, .25), line=dict(color=col, width=2))))
     for v, name_, lc, dash in lines:
         fig.add_hline(y=v, line=dict(color=lc, width=1, dash=dash), annotation_text=name_,
                       annotation_position="top left", annotation_font=dict(color=lc, size=11))
@@ -508,12 +742,346 @@ def chart(tk, r, marks, tz, fx):
     st.plotly_chart(fig, config={"displayModeBar": False}, width="stretch")
 
 
+# ------------------------------------------------------------------------------------------------ mine
+
+def trade_prices(opens, guides):
+    """The latest price of each of your open trades."""
+    px, need = {}, {}
+    for t in opens:
+        g = guides.get(t["slot"]) if t["slot"] else None
+        if g and t["market"] in g.get("live", {}):
+            px[t["id"]] = g["live"][t["market"]]
+        else:
+            need[t["id"]] = M.yahoo_of(t["ticker"])
+    if need:
+        q = snap(tuple(sorted(set(need.values()))), int(time.time() // 60))
+        for tid, sym in need.items():
+            if sym in q:
+                px[tid] = float(q[sym]["price"])
+    return px
+
+
+STATUS = {"hold": ("Holding", TEAL), "sell": ("Sell", RED), "out": ("Sell now", RED), "pending": ("Waiting", INDIGO),
+          "own": ("Your own", MUTED), "off": ("Not followed", MUTED)}
+
+
+def mine_view(fol, guides, tz, now, cards):
+    m = mem()
+    opens, closed = M.open_trades(m), M.closed_trades(m)
+    px = trade_prices(opens, guides)
+    pls = [M.money_pl(t, px.get(t["id"]))[0] for t in opens]
+    open_pl = sum(p for p in pls if p is not None)
+    real = [M.closed_pl(t) for t in closed]
+    real_pl = sum(p for p in real if p is not None)
+    st.html('<div class="md"><div class="md-h">Your trades. <span class="md-g">Remembered.</span></div>'
+            '<div class="md-lead">Tap "I bought it" on a card, or add a trade here. The guide follows each one and '
+            'tells you when to hold and when to sell, even after days away.</div></div>')
+    st.html(f'<div class="md md-stats"><div class="md-stat"><div class="k">Open trades</div><div class="v">'
+            f'{len(opens)}</div></div><div class="md-stat"><div class="k">Open profit / loss</div><div class="v" '
+            f'style="color:{GREEN if open_pl >= 0 else RED}">{usd(open_pl, True) if opens else "-"}</div></div>'
+            f'<div class="md-stat"><div class="k">Realised profit / loss</div><div class="v" '
+            f'style="color:{GREEN if real_pl >= 0 else RED}">{usd(real_pl, True) if closed else "-"}</div></div></div>')
+    used = set()
+    if opens:
+        rows = sorted(opens, key=lambda t: (["out", "sell", "pending", "hold", "own", "off"].index(
+            fol["status"].get(t["id"], ("hold",))[0]), t["at"]))
+        for r in range(0, len(rows), 3):
+            cols = st.columns(3, gap="medium")
+            for j, t in enumerate(rows[r:r + 3]):
+                state, text = fol["status"].get(t["id"], ("hold", ""))
+                if state == "pending":
+                    plan = M.ts(t["plan"])
+                    text = (f"{'Sold' if t['side'] < 0 else 'Bought'} ahead of the planned entry ({when_str(plan, tz, now)}): the guide picks it up "
+                            f"once it fills" if plan is not None and plan > now else
+                            "The guide picks it up at the next price update")
+                word, col = STATUS[state]
+                tn = {"hold": "hold", "sell": "sell", "out": "sell", "pending": "done"}.get(state, "wait")
+                uid = hashlib.md5(t["id"].encode()).hexdigest()[:8]
+                used.add(uid)
+                p = px.get(t["id"])
+                pl, pct = M.money_pl(t, p)
+                plc = GREEN if (pct or 0) >= 0 else RED
+                strat = f"{S.SLOTS[t['slot']]['n']} · {S.SLOTS[t['slot']]['short']}" if t["slot"] else "Your own"
+                side = "Short" if t["side"] < 0 else "Long"
+                with cols[j]:
+                    with st.container(key=f"c-{uid}-{tn}-d{min(r + j, 9)}-{'now' if state == 'out' else 'x'}"):
+                        st.html(
+                            f'<div class="md"><div class="md-row"><div><span class="md-chip" style="color:{col};'
+                            f'background:{rgba(col, .15)}">{word.upper()}</span><span class="md-state">{side}</span>'
+                            f'</div><div class="md-strat">{esc(strat)}</div></div><div class="md-head">'
+                            f'{esc(M._qty_word(t, t["qty"]))} of {esc(t["ticker"])}</div><div class="md-sub">'
+                            f'In at {S.px_text(t["price"])} · {when_str(M.ts(t["at"]), tz, now)}</div>'
+                            f'<div class="md-you">Now {S.px_text(p) if p else "-"} <span class="pl" '
+                            f'style="color:{plc}">{(usd(pl, True) + " ") if pl is not None else ""}'
+                            f'{f"({round(pct, 2) + 0:+.2f}%)" if pct is not None else ""}</span></div>'
+                            f'<div class="md-ask">{esc(text)}</div></div>')
+                        with st.container(horizontal=True, gap="small"):
+                            sold_popover([t["id"]], t["ticker"], t["qty"], p, uid, close_word([t]))
+                            st.button("Remove", key=f"rm-{uid}", on_click=cb_remove, args=(t["id"],),
+                                      type="tertiary", icon=":material/delete:", help="Delete a trade added by mistake")
+    else:
+        st.html('<div class="md md-keynote">No open trades yet. When you buy something the guide tells you to, tap '
+                '<b>I bought it</b> on its card. Bought something on your own? Add it below.</div>')
+
+    a, b = st.columns([1, 1], gap="large")
+    with a:
+        with st.popover("Add a trade", icon=":material/add:", width="stretch"):
+            st.selectbox("Strategy", ["own", "s1", "s2", "s3", "s4"], key="add_slot",
+                         format_func=lambda s: "My own (no strategy)" if s == "own" else
+                         f"{S.SLOTS[s]['n']} · {S.SLOTS[s]['name']}")
+            slot = st.session_state.add_slot
+            if slot == "own":
+                st.text_input("Ticker", key="add_tk_own", placeholder="AAPL, BTC-USD, EUR/USD…")
+                tk = (st.session_state.get("add_tk_own") or "").upper()
+            else:
+                opts = list((MARKETS_ORIG if st.session_state.mode == "orig" and slot in MARKETS_ORIG
+                             else MARKETS)[slot])
+                st.selectbox("What", opts, key="add_tk")
+                tk = st.session_state.add_tk
+            st.radio("Side", ["Buy", "Sell short"], key="add_side", horizontal=True)
+            if tk in ("EUR/USD", "USD/JPY"):
+                st.radio("Size in", ["lots", "units"], key="add_unit", horizontal=True)
+            st.number_input("How many", min_value=0.0, format="%.4f", key="add_q")
+            st.number_input("At what price", min_value=0.0, format="%.5f", key="add_p")
+            st.date_input("When", key="add_day", max_value=D.now_utc().date())
+            st.button("Add", type="primary", on_click=cb_add, width="stretch")
+            if st.session_state.get("add_msg"):
+                st.caption(st.session_state.add_msg)
+    with b:
+        ics, n = M.reminders(cards, now)
+        st.download_button(f"Add {n} reminder{'s' if n != 1 else ''} to my calendar", ics, "market-desk.ics",
+                           "text/calendar", icon=":material/notifications_active:", width="stretch", disabled=not n,
+                           on_click="ignore")
+        st.caption("Your phone's calendar alerts you 10 minutes before and on time, even with the app closed. "
+                   "Download again after new trades.")
+
+    hidden = fol["hidden"]
+    if hidden:
+        with st.expander(f"The rules hold {len(hidden)} position{'s' if len(hidden) != 1 else ''} you don't"):
+            for c in hidden:
+                x, y = st.columns([3, 1], vertical_alignment="center")
+                x.markdown(f"**{c['ticker']}** · {S.SLOTS[c['slot']]['short']} · {c['headline']}")
+                y.button("It's mine", key=f"un-{uid_of(c, used)}", on_click=cb_unskip, args=(c,), type="tertiary")
+
+    if closed:
+        st.html('<div class="md"><div class="md-h" style="font-size:30px">Closed.</div></div>')
+        rows = sorted(closed, key=lambda t: t.get("exit_at") or "", reverse=True)[:12]
+        lines = []
+        for t in rows:
+            pl = M.closed_pl(t)
+            pct = (t["exit_price"] / t["price"] - 1) * 100 * t["side"]
+            col = GREEN if pct >= 0 else RED
+            lines.append(f'<div><span>{when_str(M.ts(t["exit_at"]), tz, now)}</span>{esc(t["ticker"])} · '
+                         f'{esc(M._qty_word(t, t["qty"]))} · {S.px_text(t["price"])} → {S.px_text(t["exit_price"])} '
+                         f'<b style="color:{col}">{(usd(pl, True) + " ") if pl is not None else ""}({round(pct, 2) + 0:+.2f}%)'
+                         f'</b></div>')
+        st.html('<div class="md md-log">' + "".join(lines) + "</div>")
+    if m["log"]:
+        st.html('<div class="md"><div class="md-h" style="font-size:30px">Activity.</div></div>')
+        st.html('<div class="md md-log">' + "".join(
+            f'<div><span>{when_str(M.ts(e["at"]), tz, now)}</span>{esc(e["text"])}</div>' for e in m["log"][:15])
+            + "</div>")
+
+    st.html('<div class="md"><div class="md-h" style="font-size:30px">Keep it safe.</div><div class="md-lead">'
+            'Your trades are saved in this browser on this device. A backup moves them to another phone or '
+            'computer.</div></div>')
+    if st.session_state.get("mem_error"):
+        st.warning("This browser blocks saving, so your trades last only until you close the page. Download a "
+                   "backup to keep them.")
+    c1, c2, c3 = st.columns(3, gap="medium")
+    with c1:
+        st.download_button("Download backup", json.dumps(m, indent=1), "market-desk-backup.json", "application/json",
+                           icon=":material/download:", width="stretch", on_click="ignore")
+    with c2:
+        up = st.file_uploader("Restore a backup", type=["json"], label_visibility="collapsed")
+        if up is not None:
+            try:
+                st.session_state.restore_raw = json.loads(up.getvalue().decode("utf-8", "replace"))
+                st.button("Restore this backup", on_click=cb_restore, type="primary", width="stretch")
+            except ValueError:
+                st.error("That file isn't a Market Desk backup.")
+    with c3:
+        with st.popover("Forget everything", icon=":material/delete_forever:", width="stretch"):
+            st.write("This removes every trade, choice and note from this browser.")
+            st.button("Yes, forget everything", type="primary", on_click=cb_forget, width="stretch")
+
+
+# ------------------------------------------------------------------------------------------------ ask
+
+def positions_text(fol, guides, tz, now):
+    opens = M.open_trades(mem())
+    if not opens:
+        return ""
+    px = trade_prices(opens, guides)
+    out = []
+    for t in opens:
+        state, text = fol["status"].get(t["id"], ("hold", ""))
+        pl, pct = M.money_pl(t, px.get(t["id"]))
+        strat = f"strategy {S.SLOTS[t['slot']]['n']} ({S.SLOTS[t['slot']]['short']})" if t["slot"] else "own trade"
+        out.append(f"- {t['ticker']}: {'short ' if t['side'] < 0 else ''}{M._qty_word(t, t['qty'])} at "
+                   f"{S.px_text(t['price'])} since {when_str(M.ts(t['at']), tz, now)}, {strat}; now "
+                   f"{S.px_text(px.get(t['id'])) if px.get(t['id']) else 'unknown'}"
+                   + (f", {usd(pl, True)}" if pl is not None else "") + (f" ({round(pct, 2) + 0:+.2f}%)" if pct is not None else "")
+                   + f"; {STATUS[state][0]}: {text}")
+    return "\n".join(out)
+
+
+def context_text(cards, fol, guides, slots, money, tz, now):
+    m = mem()
+    is_us, _ = us_open(now)
+    names = ", ".join(f"{S.SLOTS[s]['n']} {S.SLOTS[s]['short']}" for s in slots)
+    lines = [f"Now: {local(now, tz):%A %-d %B %Y, %-I:%M %p} ({tz}). US stocks {'open' if is_us else 'closed'}; "
+             f"forex {'open' if fx_open(now) else 'closed'}.",
+             f"Money: {S.money_text(money)}, split equally across {len(slots)} strategies ({names or 'none'}): "
+             f"{S.money_text(money / max(len(slots), 1))} each. Fractional shares "
+             f"{'on' if st.session_state.frac else 'off'}; borrowing {'on' if st.session_state.lev else 'off'}; "
+             f"strategies 3 and 4 on {'stock-app ETFs' if st.session_state.mode == 'etf' else 'the original CFD markets'}.",
+             "", "The guide's instructions now, most urgent first:"]
+    for c in cards:
+        w = "" if c["when"] is None else f" [{c['when_text'] or 'at'} {when_str(c['when'], tz, now)}]"
+        you = {"bought": " (user bought it)", "skipped": " (user skipped it)", "mine": " (user's position)",
+               "out": " (user's position: the rules are out)", "unknown": " (user hasn't said if they own it)"}.get(
+            c.get("mem"), "")
+        lines.append(f"- Strategy {c['n']} {S.SLOTS[c['slot']]['short']} · {STATE[c['kind']]} {c['verb']}: "
+                     f"{c['headline']} — {c['sub']}{w}{you}")
+    pos = positions_text(fol, guides, tz, now)
+    lines += ["", "The user's open trades:", pos or "- none"]
+    closed = sorted(M.closed_trades(m), key=lambda t: t.get("exit_at") or "", reverse=True)[:5]
+    if closed:
+        lines += ["", "Recently closed:"] + [
+            f"- {t['ticker']} {M._qty_word(t, t['qty'])}: {S.px_text(t['price'])} -> {S.px_text(t['exit_price'])} "
+            f"({when_str(M.ts(t['exit_at']), tz, now)})" for t in closed]
+    if m["log"]:
+        lines += ["", "Recent activity:"] + [f"- {when_str(M.ts(e['at']), tz, now)}: {e['text']}" for e in m["log"][:6]]
+    return "\n".join(lines)
+
+
+def new_chat():
+    st.session_state.chat = []
+    st.session_state.api_msgs = []
+
+
+def md_safe(t):
+    return t.replace("$", "\\$")
+
+
+def ask_view(cards, fol, guides, slots, money, tz, now):
+    ss = st.session_state
+    ss.setdefault("chat", [])
+    ss.setdefault("api_msgs", [])
+    key = api_key()
+    orb = st.empty()
+    orb.html('<div class="md md-orbwrap">' + L.ORB.format(busy="") + '<div class="md-orbt">Ask anything.</div>'
+             '<div class="md-orbs">About the market, the four strategies, or your own trades. It sees what the '
+             'guide sees and what you hold, and it can look up live prices and the news.</div></div>')
+    if not key:
+        st.html('<div class="md md-keynote"><b>Turn on the assistant.</b> It runs on Claude and needs an Anthropic '
+                'API key. In Streamlit Community Cloud open your app\'s <b>Settings → Secrets</b> and add '
+                '<code>ANTHROPIC_API_KEY = "sk-ant-…"</code>. Until then it answers a few questions from the guide '
+                'itself: what to do now, what you own, and how each strategy works.</div>')
+
+    def pick():
+        ss.pending_q = ss.get("suggest")
+        ss.suggest = None
+
+    st.pills("Try", SUGGEST, key="suggest", on_change=pick, label_visibility="collapsed")
+    for msg in ss.chat:
+        with st.chat_message(msg["role"], avatar=":material/auto_awesome:" if msg["role"] == "assistant" else None):
+            st.markdown(md_safe(msg["text"]))
+            if msg.get("note"):
+                st.caption(msg["note"])
+            if msg.get("sources"):
+                st.html('<div class="md md-src">Sources: ' + "".join(
+                    f'<a href="{esc(u)}" target="_blank">{esc(t[:60])}</a>' for t, u in msg["sources"][:6]) + "</div>")
+    q = st.chat_input("Ask about the market, a strategy, or your trades")
+    q = q or ss.pop("pending_q", None)
+    if ss.chat:
+        st.button("New chat", icon=":material/refresh:", type="tertiary", on_click=new_chat)
+    if not q:
+        return
+    ss.chat.append({"role": "user", "text": q})
+    with st.chat_message("user"):
+        st.markdown(md_safe(q))
+    with st.chat_message("assistant", avatar=":material/auto_awesome:"):
+        box = st.empty()
+        if not key:
+            ans = A.offline(q, cards, positions_text(fol, guides, tz, now),
+                            f"With {S.money_text(money)}, the guide says:",
+                            lambda c: "now" if c["when"] is None or due(c, now) else
+                            f"{c['when_text'] or 'At'} {when_str(c['when'], tz, now)}".strip())
+            ans = ans or ("I can answer that once the assistant is turned on (it needs an Anthropic API key in the "
+                          "app's secrets). Without it I can tell you what to do now, what you own, and how each "
+                          "strategy works.")
+            box.markdown(md_safe(ans))
+            ss.chat.append({"role": "assistant", "text": ans})
+            return
+        orb.html('<div class="md md-orbwrap">' + L.ORB.format(busy=" busy") + '<div class="md-orbt">Thinking…</div>'
+                 '</div>')
+        box.html(L.DOTS)
+        ss.api_msgs.append(A.user_turn(context_text(cards, fol, guides, slots, money, tz, now), q))
+        text, status, note, sources, last = "", "", "", [], 0.0
+        for kind, val in A.reply(key, ss.api_msgs):
+            if kind == "text":
+                text += val
+            elif kind == "break" and text and not text.endswith("\n"):
+                text += "\n\n"
+            elif kind == "status":
+                status = val
+            elif kind in ("note", "error"):
+                note = val
+            elif kind == "sources":
+                sources = val
+            if time.time() - last > 0.06:
+                last = time.time()
+                if text:
+                    box.markdown(md_safe(text) + " ▍")
+                else:
+                    box.html(f'{L.DOTS}<span class="md-status-line">{esc(status)}</span>' if status else L.DOTS)
+        box.markdown(md_safe(text) if text else "")
+        if note:
+            st.caption(note)
+        if sources:
+            st.html('<div class="md md-src">Sources: ' + "".join(
+                f'<a href="{esc(u)}" target="_blank">{esc(t[:60])}</a>' for t, u in sources[:6]) + "</div>")
+        if not text and not note:
+            note = "No answer came back. Try again."
+        ss.chat.append({"role": "assistant", "text": text, "note": note, "sources": sources})
+        if note and not text:                    # nothing useful: don't keep a broken turn in the conversation
+            ss.api_msgs = ss.api_msgs[:-1] if ss.api_msgs and ss.api_msgs[-1]["role"] == "user" else ss.api_msgs
+    orb.html('<div class="md md-orbwrap">' + L.ORB.format(busy="") + '<div class="md-orbt">Ask anything.</div>'
+             '</div>')
+
+
 # ------------------------------------------------------------------------------------------------ page
 
-for k, v in (("money", 91000), ("slots", list(S.SLOTS)), ("mode", "etf"), ("lev", False), ("refresh", 15),
-             ("tz_name", "Your device"), ("stocks", list(STOCKS)), ("view", "Guide")):
+for k, v in (("money_val", 91000.0), ("money_text", "$91,000"), ("slots", list(S.SLOTS)), ("mode", "etf"),
+             ("lev", False), ("frac", True), ("refresh", 15), ("tz_name", "Your device"), ("stocks", list(STOCKS)),
+             ("view", "Guide"), ("mem", M.fresh()), ("mem_ready", False)):
     st.session_state.setdefault(k, v)
 st.session_state["_full_run"] = time.time()
+
+# memory: read once from the browser (the keeper, mounted at the end of the page, sends it), then saved there after
+# every change. The keeper goes last: a component that reruns the page early makes Streamlit forget what the other
+# controls show.
+got = st.session_state.get("keeper")
+loaded = (got.get("loaded") if hasattr(got, "get") else getattr(got, "loaded", None)) if got is not None else None
+if not st.session_state.mem_ready and loaded is not None:
+    adopt(loaded)
+if st.session_state.mem_ready and mem().get("settings") != settings_now():
+    mem()["settings"] = settings_now()
+    M.touch(mem())
+
+
+def keep():
+    _, keeper = components()
+    keeper(key="keeper", data={"have": st.session_state.mem_ready,
+                               "save": mem() if st.session_state.mem_ready else None},
+           default={"loaded": None}, on_loaded_change=lambda: None)
+
+
+KEEP_EARLY = st.session_state.mem_ready         # saving: first thing, so a change is stored even if the page closes
+if KEEP_EARLY:
+    keep()
 
 now = D.now_utc()
 tz = zone()
@@ -524,13 +1092,17 @@ st.html(f'<div class="md md-top"><div class="md-brand"><span class="md-logo"></s
         f'<div class="md-status"><span class="md-pill"><span class="md-dot{"" if is_us else " off"}"></span>'
         f'{esc(us_txt)}</span><span class="md-pill"><span class="md-dot{"" if fx_open(now) else " off"}"></span>'
         f'Forex {"open" if fx_open(now) else "closed"}</span></div></div>')
-
+tape_box = st.empty()
 hero_box = st.container()
 
 with st.container(key="controls"):
-    a, b, c = st.columns([1.1, 2.3, 0.6], vertical_alignment="center")
+    a, b, c = st.columns([1.35, 2.05, 0.6], vertical_alignment="center")
     with a:
-        st.number_input("Your money (US$)", min_value=0, step=500, format="%d", key="money")
+        st.text_input("Your money (US$)", key="money_text", on_change=on_money, placeholder="Any amount from $1",
+                      help="Type any amount from $1, e.g. 25, $1,250.50 or 10k.")
+        st.pills("Quick amounts", list(PRESETS), key="preset", on_change=on_preset, label_visibility="collapsed")
+        if st.session_state.get("money_bad"):
+            st.caption(":red[Type an amount of $1 or more, like 25 or 1,250.]")
     with b:
         st.pills("Strategies to follow", list(S.SLOTS), selection_mode="multi", key="slots",
                  format_func=lambda s: f"{S.SLOTS[s]['n']} · {S.SLOTS[s]['short']}",
@@ -538,6 +1110,9 @@ with st.container(key="controls"):
                       "4 Opening-Range Breakout. How each decides is at the bottom of the page.")
     with c:
         with st.popover("Settings", icon=":material/tune:", width="stretch"):
+            st.toggle("Fractional shares", key="frac",
+                      help="On: buy any slice of a share, even $1 worth (most stock apps allow it). Off: whole "
+                           "shares only.")
             st.radio("Markets for strategies 3 and 4", ["etf", "orig"], key="mode", horizontal=True,
                      format_func=lambda m: "Stock app" if m == "etf" else "Original",
                      help="Stock app: SPY, EWJ and GLD, what a stock app can buy. Original: the index and gold "
@@ -553,39 +1128,48 @@ with st.container(key="controls"):
                 D.clear_cache()
                 st.rerun()
     slots = [s for s in S.SLOTS if s in (st.session_state.slots or [])]
-    money = float(st.session_state.money or 0)
+    money = float(st.session_state.money_val or 0)
     each = money / max(len(slots), 1)
     tzname = (st.session_state.tz_name if st.session_state.tz_name != "Your device"
               else tz.split("/")[-1].replace("_", " "))
-    split = (f"Split equally: ${each:,.0f} for each of {len(slots)} strategies" if len(slots) > 1 else
-             f"${money:,.0f} on one strategy" if slots else "Pick a strategy to follow")
-    st.html(f'<div class="md md-split">{split} · borrowing {"on" if st.session_state.lev else "off"} · '
-            f'times in {esc(tzname)} time</div>')
+    split = (f"Split equally: {S.money_text(each)} for each of {len(slots)} strategies" if len(slots) > 1 else
+             f"{S.money_text(money)} on one strategy" if slots else "Pick a strategy to follow")
+    st.html(f'<div class="md md-split">{split} · {"fractional shares" if st.session_state.frac else "whole shares"}'
+            f' · borrowing {"on" if st.session_state.lev else "off"} · times in {esc(tzname)} time</div>')
 
-if not slots or money <= 0:
+if not slots or money < 1:
     with hero_box:
-        st.html('<div class="md" style="text-align:center;padding:60px 0"><div class="md-h"><span class="md-g">'
-                'Pick a strategy.</span></div><div class="md-lead" style="margin:auto">Enter your money and choose at '
-                'least one strategy below. The guide follows its rules on live prices.</div></div>')
-    st.stop()
+        hero([], tz, now, empty=True)
+    guides, cards, fol = {}, [], {"cards": [], "hidden": [], "status": {}}
+else:
+    with hero_box:
+        first = not st.session_state.get("shown_once")
+        with (st.spinner("Reading live prices and following the rules…") if first else contextlib.nullcontext()):
+            guides = all_guides(slots, st.session_state.mode, money, st.session_state.lev, tz, st.session_state.frac)
+        st.session_state.shown_once = True
+        now = D.now_utc()
+        fol = M.follow(mem(), guides, slots, now)
+        cards = sorted(fol["cards"], key=lambda c: priority(c, now))
+        hero(cards, tz, now)
 
-with hero_box:
-    with st.spinner("Reading live prices and following the rules…"):
-        guides = all_guides(slots, st.session_state.mode, money, st.session_state.lev, tz)
-    now = D.now_utc()
-    hero(guides, slots, tz, now)
-
-st.segmented_control("View", ["Guide", "Stocks", "Forex"], key="view", label_visibility="collapsed")
+n_mine = len(M.open_trades(mem()))
+st.segmented_control("View", VIEWS, key="view", label_visibility="collapsed",
+                     format_func=lambda v: f"Mine · {n_mine}" if v == "Mine" and n_mine else v)
 view = st.session_state.view or "Guide"
-badges = badges_by_ticker(guides, slots, tz, now)
+if st.session_state.get("last_view") != view:
+    st.session_state.last_view = view
+    st.session_state.drawn = 0
+badges = badges_by_ticker(cards, tz, now)
 refresh = int(st.session_state.refresh)
 
 if view == "Guide":
     st.html('<div class="md"><div class="md-h">The guide. <span class="md-g">Live.</span></div>'
             '<div class="md-lead">Every instruction from the strategies you follow, worked out on live prices and '
-            'sized to your money. Most urgent first.</div></div>')
-    cards_block(guides, slots, tz, now)
-else:
+            'sized to your money. Tell it what you buy and it follows your trades. Most urgent first.</div></div>')
+    if slots:
+        render_cards(cards, tz, now)
+        errors_and_notes(guides, slots)
+elif view in ("Stocks", "Forex"):
     fx = view == "Forex"
     group_slots = [s for s in slots if S.SLOTS[s]["group"] == ("forex" if fx else "stocks")]
     lead = (f"Major currency pairs, refreshed every {refresh} seconds. Badges show what the guide says."
@@ -603,7 +1187,9 @@ else:
     def live_prices():
         n = D.now_utc()
         q = snap(tuple(tickers), int(time.time() // refresh))
-        tiles(q, tickers, badges, fx, n)
+        first = st.session_state.get("drawn", 0) == 0
+        st.session_state.drawn = st.session_state.get("drawn", 0) + 1
+        tiles(q, tickers, badges, fx, n, first)
         have = [t for t in tickers if t in q]
         if not have:
             st.caption("No prices right now; trying again shortly.")
@@ -616,21 +1202,39 @@ else:
         chart(pick, q.get(pick), badges.get(pick, []), tz, fx)
 
     st.fragment(run_every=refresh)(live_prices)()
+    gcards = [c for c in cards if c["slot"] in group_slots]
     if group_slots:
         st.html('<div class="md"><div class="md-h" style="font-size:34px;margin-top:40px">What the guide says.</div>'
                 '</div>')
-        cards_block(guides, group_slots, tz, now, summary=False)
+        render_cards(gcards, tz, now, summary=False)
     else:
         st.caption("Follow strategy 1 to see forex instructions here." if fx else
                    "Follow strategy 2, 3 or 4 to see stock instructions here.")
+elif view == "Mine":
+    mine_view(fol, guides, tz, now, cards)
+else:
+    ask_view(cards, fol, guides, slots, money, tz, now)
 
-rules = "".join(f'<div><h4>{s["n"]} · {esc(s["name"])}</h4><ol>{"".join(f"<li>{esc(r)}</li>" for r in s["rules"])}'
-                f'</ol></div>' for s in S.SLOTS.values())
-st.html(f'<div class="md md-foot"><h3>How the guide decides.</h3><div class="md-rules">{rules}</div>'
-        f'<div class="md-fine">Market Desk tells you what to do; it never places orders and never asks for a login. '
-        f'Prices come from Yahoo Finance and Dukascopy and run from a few seconds to a few minutes behind the '
-        f'market. Each strategy runs its original rule file on these prices; an instruction appears only when that '
-        f'file would act.</div></div>')
+if view != "Ask":
+    rules = "".join(f'<div><h4>{s["n"]} · {esc(s["name"])}</h4><ol>'
+                    f'{"".join(f"<li>{esc(r)}</li>" for r in s["rules"])}</ol></div>' for s in S.SLOTS.values())
+    st.html(f'<div class="md md-foot"><h3>How the guide decides.</h3><div class="md-rules">{rules}</div>'
+            f'<div class="md-fine">Market Desk tells you what to do; it never places orders and never asks for a '
+            f'login. Prices come from Yahoo Finance and Dukascopy and run from a few seconds to a few minutes behind '
+            f'the market. Each strategy runs its original rule file on these prices; an instruction appears only when '
+            f'that file would act. Your trades are kept in this browser, not on a server.</div></div>')
+
+# the ticker tape last, so it never holds up the rest of the page
+tq = snap(tuple(TAPE), int(time.time() // 60))
+items = "".join(f'<span><b>{esc(n)}</b>{fmt_px(float(tq[t]["price"]), t)} <span style="color:'
+                f'{GREEN if tq[t]["chg"] >= 0 else RED}">{tq[t]["chg"]:+.2f}%</span></span>'
+                for t, n in TAPE.items() if t in tq and tq[t]["chg"] == tq[t]["chg"])
+if items:
+    tape_box.html(f'<div class="md md-tape"><div class="run">{items}{items}</div></div>')
+
+
+if not KEEP_EARLY:
+    keep()
 
 
 @st.fragment(run_every=60)
@@ -640,4 +1244,5 @@ def heartbeat():
         st.rerun()
 
 
-heartbeat()
+if view != "Ask":
+    heartbeat()
