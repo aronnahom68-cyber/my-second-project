@@ -23,7 +23,9 @@ to sell what you own. It never places orders and never asks for a broker login.
   **Swing · Gemini** or **Breakout · ChatGPT** (the AIs that wrote each strategy in the contest).
 
   "Why" on each card opens the conditions behind it and what can go wrong. Buy and sell cards have
-  **I bought it** and **Skip**; tap one so the guide knows what you did.
+  **I bought it** (or **I sold it** on a sell) and **Skip**; tap one so the guide knows what you did. Skipped cards
+  leave the guide (undo them in Mine). "Sell short" means you sell first and buy back later, so you don't need to
+  own it. Positions the strategies took before you started stay off the guide unless you say you own one (in Mine).
 - **Mine.** What you own, with your profit or loss, and what to do with each one: hold, sell, or buy back. It also
   shows what you closed, a log of everything you told it, and **Add a trade** for trades you made on your own.
 - **Stocks** and **Forex.** Live prices with today's line (forex: the last 24 hours), refreshed every few seconds.

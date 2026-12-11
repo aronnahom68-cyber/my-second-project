@@ -288,7 +288,7 @@ def follow(m, guides, slots, now):
            you haven't said whether you do), out (you hold it and the rules don't: sell)
     """
     opens = open_trades(m)
-    cards, hidden, status = [], [], {}
+    cards, hidden, skipped, status = [], [], [], {}
     for s in slots:
         g = guides.get(s) or {}
         rules = g.get("rules") or {}
@@ -302,6 +302,9 @@ def follow(m, guides, slots, now):
                 d = m["decisions"].get(c["key"])
                 if d:
                     c["mem"] = d["what"]
+                    if d["what"] == "skipped":
+                        skipped.append(c)
+                        continue
                     if d["what"] == "bought":
                         mine = [t for t in m["trades"] if t.get("key") == c["key"]]
                         c["mine"] = mine
@@ -322,7 +325,10 @@ def follow(m, guides, slots, now):
                         c["mem"] = "notmine"
                         hidden.append(c)
                         continue
-                    c["mem"] = "unknown"
+                    c["mem"] = "unknown"           # the rules hold it, you never said you bought it
+                    if rt:
+                        hidden.append(c)
+                        continue
             cards.append(c)
         # your trades the rules no longer hold
         for t in opens:
@@ -345,7 +351,7 @@ def follow(m, guides, slots, now):
                 status[t["id"]] = ("off", f"Follow strategy {S.SLOTS[t['slot']]['n']} to get its sell signal")
             else:
                 status[t["id"]] = ("hold", "The rules still hold it")
-    return {"cards": cards, "hidden": hidden, "status": status}
+    return {"cards": cards, "hidden": hidden, "skipped": skipped, "status": status}
 
 
 def _qty_word(t_or_c, q):

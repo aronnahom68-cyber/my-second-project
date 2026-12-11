@@ -165,6 +165,10 @@ def too_small(slot, tk, px, why, when=None, when_text=""):
                 None, why)
 
 
+SHORT_WHY = ("Selling short: you don't need to own it. You sell first and buy it back later, so it makes money "
+             "if the price falls. Forex apps do this with the Sell button.")
+
+
 def fx_small_note(units):
     return ([f"That is under {MIN_LOT} lots ({MIN_LOT * 100000:,.0f} units), the smallest forex trade at most "
              "brokers"] if units / 100000 < MIN_LOT else [])
@@ -611,9 +615,9 @@ def eval_s1(P, money, leverage, tz, frac=True):
                (f"The rules' full size is {size_pct / 100:.1f}x your money; this is 1x, no borrowing" if capped else
                 f"{size_pct / 100:.1f}x your money, the rules' size for this trade"),
                "Safety switch: on" if status[tag] else "Safety switch: not checked on this server"] + \
-              fx_small_note(units)
+              ([] if side > 0 else [SHORT_WHY]) + fx_small_note(units)
         cards.append(card("s1", "act", "BUY" if side > 0 else "SELL", pair,
-                          f"{'Buy' if side > 0 else 'Sell'} {qty_text(pair, units)} of {show(pair)}",
+                          f"{'Buy' if side > 0 else 'Sell short'} {qty_text(pair, units)} of {show(pair)}",
                           f"{money_text(notional)} · stop {stop_pct}% (about {px_text(stop)}) · close at "
                           f"{tm(t_out, tz)}", t_in, "Entry at", stop, why,
                           extra_risks=[] if status[tag] else ["The safety switch could not be checked."],

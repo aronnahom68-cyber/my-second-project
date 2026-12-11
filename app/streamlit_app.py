@@ -29,7 +29,7 @@ st.set_page_config(page_title="Market Desk", page_icon="◉", layout="wide", ini
 
 GREEN, RED, YELLOW, TEAL, BLUE, MUTED, INDIGO = "#30d158", "#ff453a", "#ffd60a", "#64d2ff", "#2997ff", "#8e8e93", \
     "#5e5ce6"
-VERB = {"BUY": GREEN, "SELL": RED, "HOLD": TEAL, "WAIT": MUTED}
+VERB = {"BUY": GREEN, "SELL": RED, "SHORT": RED, "HOLD": TEAL, "WAIT": MUTED}
 STOCKS = ["SPY", "QQQ", "EWJ", "GLD", "AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "META", "TSLA", "AMD"]
 STOCK_NAMES = {"SPY": "S&P 500 ETF", "QQQ": "Nasdaq 100 ETF", "EWJ": "Japan ETF", "GLD": "Gold ETF", "AAPL": "Apple",
                "MSFT": "Microsoft", "NVDA": "Nvidia", "AMZN": "Amazon", "GOOGL": "Alphabet", "META": "Meta",
@@ -289,6 +289,7 @@ def cb_bought(c, uid, mult):
 
 def cb_skip(key, what):
     M.skipped(mem(), key, what)
+    st.toast("Skipped. It's off your guide; undo it in Mine.", icon=":material/visibility_off:")
 
 
 def cb_undo(key):
@@ -411,7 +412,8 @@ def api_key():
 def card_html(c, tz, now):
     is_due = due(c, now) and not done(c)
     state = {"bought": "Done", "skipped": "Skipped"}.get(c.get("mem")) or ("Do it now" if is_due else STATE[c["kind"]])
-    chip = ("GET READY · " + c["verb"]) if c["kind"] == "ready" else c["verb"]
+    verb = "SHORT" if c.get("action") == "open" and c.get("side", 1) < 0 else c["verb"]
+    chip = ("GET READY · " + verb) if c["kind"] == "ready" else verb
     tag = {"mine": "YOURS", "out": "YOURS", "bought": "YOURS"}.get(c.get("mem"), "")
     when = ""
     if c["when"] is not None and not done(c):
@@ -474,12 +476,12 @@ def uid_of(c, used):
 
 def bought_popover(c, uid, label="I bought it", icon=":material/check:"):
     word, mult, fmt, step = unit_of(c["ticker"], c.get("units"))
-    with st.popover(label, icon=icon):
+    with st.popover(label, icon=icon), st.form(f"fb-{uid}", border=False):
         st.number_input(f"How many {word}", min_value=0.0, value=float((c.get("units") or 0) / mult), format=fmt,
                         step=step, key=f"bq-{uid}")
         st.number_input("At what price", min_value=0.0, value=float(c.get("px") or c.get("price") or 0),
                         format=px_fmt(c["ticker"]), key=f"bp-{uid}")
-        st.button("Save", type="primary", key=f"bs-{uid}", on_click=cb_bought, args=(c, uid, mult), width="stretch")
+        st.form_submit_button("Save", type="primary", on_click=cb_bought, args=(c, uid, mult), width="stretch")
 
 
 def close_word(trades):
@@ -489,23 +491,23 @@ def close_word(trades):
 
 def sold_popover(ids, ticker, qty, px, uid, label="I sold it"):
     word, mult, fmt, step = unit_of(ticker, qty)
-    with st.popover(label, icon=":material/sell:"):
+    with st.popover(label, icon=":material/sell:"), st.form(f"fs-{uid}", border=False):
         st.number_input(f"How many {word}", min_value=0.0, value=float(qty / mult), format=fmt, step=step,
                         key=f"sq-{uid}")
         st.number_input("At what price", min_value=0.0, value=float(px or 0), format=px_fmt(ticker), key=f"sp-{uid}")
-        st.button("Save", type="primary", key=f"ss-{uid}", on_click=cb_sold, args=(ids, uid, mult, ticker),
-                  width="stretch")
+        st.form_submit_button("Save", type="primary", on_click=cb_sold, args=(ids, uid, mult, ticker),
+                              width="stretch")
 
 
 def own_popover(c, uid):
     word, mult, fmt, step = unit_of(c["ticker"], c.get("units"))
     r = (c.get("rule_trades") or [{}])[0]
-    with st.popover("I own it", icon=":material/check:"):
+    with st.popover("I own it", icon=":material/check:"), st.form(f"fo-{uid}", border=False):
         st.number_input(f"How many {word}", min_value=0.0, value=float((c.get("units") or 0) / mult), format=fmt,
                         step=step, key=f"oq-{uid}")
         st.number_input("At what price", min_value=0.0, value=float(r.get("entry") or c.get("px") or 0),
                         format=px_fmt(c["ticker"]), key=f"op-{uid}")
-        st.button("Save", type="primary", key=f"os-{uid}", on_click=cb_own, args=(c, uid, mult), width="stretch")
+        st.form_submit_button("Save", type="primary", on_click=cb_own, args=(c, uid, mult), width="stretch")
 
 
 def actions(c, uid):
@@ -863,11 +865,21 @@ def mine_view(fol, guides, tz, now, cards):
 
     hidden = fol["hidden"]
     if hidden:
-        with st.expander(f"The rules hold {len(hidden)} position{'s' if len(hidden) != 1 else ''} you don't"):
+        with st.expander(f"Bought one of these before? ({len(hidden)})"):
+            st.caption("The strategies hold these from earlier signals. They stay off the guide unless you own one.")
             for c in hidden:
                 x, y = st.columns([3, 1], vertical_alignment="center")
-                x.markdown(f"**{c['ticker']}** · {S.SLOTS[c['slot']]['short']} · {c['headline']}")
-                y.button("It's mine", key=f"un-{uid_of(c, used)}", on_click=cb_unskip, args=(c,), type="tertiary")
+                x.markdown(f"**{c['ticker']}** · {filter_name(c['slot'])} · {md_safe(c['headline'])}")
+                with y:
+                    own_popover(c, uid_of(c, used))
+    skipped = fol.get("skipped") or []
+    if skipped:
+        with st.expander(f"Skipped ({len(skipped)})"):
+            for c in skipped:
+                x, y = st.columns([3, 1], vertical_alignment="center")
+                x.markdown(f"**{c['ticker']}** · {filter_name(c['slot'])} · {md_safe(c['headline'])}")
+                y.button("Undo", key=f"us-{uid_of(c, used)}", on_click=cb_undo, args=(c["key"],), type="tertiary",
+                         icon=":material/undo:")
 
     if closed:
         st.html('<div class="md"><div class="md-h" style="font-size:30px">Closed.</div></div>')
@@ -1146,7 +1158,7 @@ with st.container(key="controls"):
 if not slots or money < 1:
     with hero_box:
         hero([], tz, now, empty=True)
-    guides, cards, fol = {}, [], {"cards": [], "hidden": [], "status": {}}
+    guides, cards, fol = {}, [], {"cards": [], "hidden": [], "skipped": [], "status": {}}
 else:
     with hero_box:
         first = not st.session_state.get("shown_once")
