@@ -4,6 +4,12 @@ Live stocks, live forex, and a guide that follows four trading strategies and te
 **buy, sell, hold or wait**, how much, and when. It remembers what you bought and skipped, so it can tell you when
 to sell what you own. It never places orders and never asks for a broker login.
 
+## Terms
+
+The first time someone opens the app, it asks them to agree to the Terms of Service and Privacy Policy
+(`app/core/legal.py`), or not use it. The agreement is remembered in their browser. Links to both are at the
+bottom of every page. Change `VERSION` in `legal.py` whenever either text changes, and everyone is asked again.
+
 ## What you see
 
 - **Your next move.** The most urgent instruction across the strategies you follow, with a live countdown to when

@@ -57,6 +57,15 @@ div[data-stale="true"], .stale-element{opacity:1!important;transition:none!impor
 .md-agenda .s{color:var(--muted);font-size:12px;text-align:right}
 @media (max-width:640px){.md-agenda .r{grid-template-columns:68px 1fr;row-gap:2px}
   .md-agenda .w{display:none}.md-agenda .s{grid-column:2;text-align:left}}
+.md-splash{min-height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  font-size:22px;font-weight:600;color:var(--text);animation:rise .8s both}
+.md-splash .md-logo{width:34px;height:34px}
+.st-key-slow{display:flex;justify-content:center;opacity:0;animation:rise .6s 6s forwards}
+.md-gate{max-width:760px;margin:40px auto 10px;animation:rise .7s both}
+.md-gate ul{margin:18px 0 6px;padding-left:20px;color:var(--text);line-height:1.7;font-size:16px}
+.md-gate li{margin-bottom:6px}
+.st-key-gate{max-width:760px;margin:0 auto}
+.st-key-legal button p{font-size:12.5px!important;color:#8e8e93!important;text-decoration:underline}
 .md-disclaim{margin:40px 0 10px;padding-top:18px;border-top:1px solid var(--line);color:#8e8e93;font-size:12.5px;
   line-height:1.6;text-align:center}
 .md-pill{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;

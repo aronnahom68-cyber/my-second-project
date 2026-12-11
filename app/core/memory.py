@@ -26,7 +26,7 @@ YAHOO = {"EUR/USD": "EURUSD=X", "USD/JPY": "JPY=X", "DAX": "^GDAXI", "US500": "^
 
 
 def fresh():
-    return {"v": VERSION, "rev": 0, "trades": [], "decisions": {}, "log": [], "settings": {}}
+    return {"v": VERSION, "rev": 0, "trades": [], "decisions": {}, "log": [], "settings": {}, "terms": None}
 
 
 def iso(t):
@@ -91,6 +91,9 @@ def clean(raw):
     m["log"] = m["log"][:80]
     if isinstance(raw.get("settings"), dict):
         m["settings"] = raw["settings"]
+    t = raw.get("terms")
+    if isinstance(t, dict) and isinstance(t.get("version"), str):
+        m["terms"] = {"version": t["version"][:20], "at": str(t.get("at") or "")[:24]}
     return m
 
 

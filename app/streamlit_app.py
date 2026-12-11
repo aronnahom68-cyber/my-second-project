@@ -21,6 +21,7 @@ import streamlit as st
 
 from core import assistant as A
 from core import data as D
+from core import legal as LG
 from core import look as L
 from core import memory as M
 from core import strategies as S
@@ -353,7 +354,19 @@ def cb_forget():
     m = M.fresh()
     m["rev"] = mem()["rev"] + 1
     m["settings"] = settings_now()
+    m["terms"] = mem().get("terms")
     st.session_state.mem = m
+
+
+def cb_agree():
+    mem()["terms"] = {"version": LG.VERSION, "at": M.iso(D.now_utc())}
+    M.note(mem(), "Agreed to the Terms of Service and Privacy Policy", "info")
+    M.touch(mem())
+    st.session_state.declined = False
+
+
+def cb_continue():
+    st.session_state.mem_ready = True
 
 
 def cb_restore():
@@ -361,6 +374,7 @@ def cb_restore():
     if raw:
         m = M.clean(raw)
         m["rev"] = max(m["rev"], mem()["rev"]) + 1
+        m["terms"] = m.get("terms") or mem().get("terms")
         st.session_state.mem = m
         apply_settings(m.get("settings"))
         st.session_state.restore_raw = None
@@ -1128,9 +1142,49 @@ def keep():
            default={"loaded": None}, on_loaded_change=lambda: None)
 
 
+if not st.session_state.mem_ready:
+    # the first moment: wait for the browser's memory (it also says whether you already agreed to the terms)
+    st.html('<div class="md md-splash"><span class="md-logo"></span><div>Market Desk</div></div>')
+    with st.container(key="slow"):
+        st.button("Taking a while? Continue", on_click=cb_continue, type="tertiary")
+    keep()
+    st.stop()
+
 KEEP_EARLY = st.session_state.mem_ready         # saving: first thing, so a change is stored even if the page closes
 if KEEP_EARLY:
     keep()
+
+
+@st.dialog("Terms of Service", width="large")
+def terms_dialog():
+    st.markdown(md_safe(LG.TERMS))
+
+
+@st.dialog("Privacy Policy", width="large")
+def privacy_dialog():
+    st.markdown(md_safe(LG.PRIVACY))
+
+
+if (mem().get("terms") or {}).get("version") != LG.VERSION:
+    st.html('<div class="md md-gate"><div class="md-h">Before you start.</div><div class="md-lead">Please read and '
+            'agree to how Market Desk works.</div><ul>' + "".join(f"<li>{esc(x)}</li>" for x in LG.SUMMARY) +
+            '</ul></div>')
+    with st.container(key="gate"):
+        with st.expander("Read the Terms of Service"):
+            st.markdown(md_safe(LG.TERMS))
+        with st.expander("Read the Privacy Policy"):
+            st.markdown(md_safe(LG.PRIVACY))
+        if st.session_state.get("declined"):
+            st.html('<div class="md md-keynote">You need to agree to the Terms of Service and Privacy Policy to use '
+                    'Market Desk. You can close this page; nothing was saved.</div>')
+            st.button("Review again", on_click=lambda: st.session_state.update(declined=False))
+        else:
+            ok = st.checkbox("I am 18 or older, and I have read and agree to the Terms of Service and the Privacy "
+                             "Policy.", key="terms_box")
+            with st.container(horizontal=True, gap="small"):
+                st.button("Agree and continue", type="primary", disabled=not ok, on_click=cb_agree)
+                st.button("I don't agree", on_click=lambda: st.session_state.update(declined=True))
+    st.stop()
 
 now = D.now_utc()
 tz = zone()
@@ -1295,8 +1349,6 @@ if items:
     tape_box.html(f'<div class="md md-tape"><div class="run">{items}{items}</div></div>')
 
 
-if not KEEP_EARLY:
-    keep()
 
 
 @st.fragment(run_every=60)
@@ -1308,6 +1360,11 @@ def heartbeat():
 
 st.html('<div class="md md-disclaim">This is not financial advice or an instruction to buy or sell. These are '
         'strategies based on their creators\' knowledge; any trade you make is your own decision.</div>')
+with st.container(key="legal", horizontal=True, horizontal_alignment="center", gap="small"):
+    if st.button("Terms of Service", type="tertiary"):
+        terms_dialog()
+    if st.button("Privacy Policy", type="tertiary"):
+        privacy_dialog()
 
 if view != "Ask":
     heartbeat()
