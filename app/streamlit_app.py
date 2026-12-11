@@ -354,15 +354,14 @@ def cb_forget():
     m = M.fresh()
     m["rev"] = mem()["rev"] + 1
     m["settings"] = settings_now()
-    m["terms"] = mem().get("terms")
+    m["terms"], m["owner"] = mem().get("terms"), mem().get("owner")
     st.session_state.mem = m
 
 
 def cb_agree():
-    mem()["terms"] = {"version": LG.VERSION, "at": M.iso(D.now_utc())}
+    mem()["terms"] = {"version": LG.VERSION, "at": M.iso(D.now_utc()), "who": "adult", "guardian": ""}
     M.note(mem(), "Agreed to the Terms of Service and Privacy Policy", "info")
     M.touch(mem())
-    st.session_state.declined = False
 
 
 def cb_continue():
@@ -375,6 +374,7 @@ def cb_restore():
         m = M.clean(raw)
         m["rev"] = max(m["rev"], mem()["rev"]) + 1
         m["terms"] = m.get("terms") or mem().get("terms")
+        m["owner"] = m.get("owner") or mem().get("owner")
         st.session_state.mem = m
         apply_settings(m.get("settings"))
         st.session_state.restore_raw = None
@@ -1142,6 +1142,31 @@ def keep():
            default={"loaded": None}, on_loaded_change=lambda: None)
 
 
+def owner_hash():
+    """The owner's secret (OWNER_KEY in the app's Secrets), hashed; None when not set."""
+    try:
+        k = st.secrets.get("OWNER_KEY")
+    except Exception:
+        k = None
+    k = k or os.environ.get("OWNER_KEY")
+    return hashlib.sha256(f"market-desk|{k}".encode()).hexdigest() if k and len(str(k)) >= 8 else None
+
+
+def is_owner():
+    """The owner opens the app once with ?owner=<OWNER_KEY>; this browser remembers it and skips the terms."""
+    h = owner_hash()
+    if not h:
+        return False
+    given = st.query_params.get("owner")
+    if given is not None:
+        del st.query_params["owner"]
+        if hashlib.sha256(f"market-desk|{given}".encode()).hexdigest() == h and mem().get("owner") != h:
+            mem()["owner"] = h
+            M.note(mem(), "This browser is the owner's: the terms screen is skipped", "info")
+            M.touch(mem())
+    return mem().get("owner") == h
+
+
 if not st.session_state.mem_ready:
     # the first moment: wait for the browser's memory (it also says whether you already agreed to the terms)
     st.html('<div class="md md-splash"><span class="md-logo"></span><div>Market Desk</div></div>')
@@ -1150,6 +1175,7 @@ if not st.session_state.mem_ready:
     keep()
     st.stop()
 
+OWNER = is_owner()                              # before saving, so the owner mark is stored at once
 KEEP_EARLY = st.session_state.mem_ready         # saving: first thing, so a change is stored even if the page closes
 if KEEP_EARLY:
     keep()
@@ -1160,30 +1186,85 @@ def terms_dialog():
     st.markdown(md_safe(LG.TERMS))
 
 
+@st.dialog("Parental Consent Terms", width="large")
+def parent_dialog():
+    st.markdown(md_safe(LG.PARENT_TERMS))
+
+
 @st.dialog("Privacy Policy", width="large")
 def privacy_dialog():
     st.markdown(md_safe(LG.PRIVACY))
 
 
-if (mem().get("terms") or {}).get("version") != LG.VERSION:
-    st.html('<div class="md md-gate"><div class="md-h">Before you start.</div><div class="md-lead">Please read and '
-            'agree to how Market Desk works.</div><ul>' + "".join(f"<li>{esc(x)}</li>" for x in LG.SUMMARY) +
-            '</ul></div>')
-    with st.container(key="gate"):
-        with st.expander("Read the Terms of Service"):
-            st.markdown(md_safe(LG.TERMS))
-        with st.expander("Read the Privacy Policy"):
-            st.markdown(md_safe(LG.PRIVACY))
-        if st.session_state.get("declined"):
-            st.html('<div class="md md-keynote">You need to agree to the Terms of Service and Privacy Policy to use '
-                    'Market Desk. You can close this page; nothing was saved.</div>')
-            st.button("Review again", on_click=lambda: st.session_state.update(declined=False))
-        else:
-            ok = st.checkbox("I am 18 or older, and I have read and agree to the Terms of Service and the Privacy "
-                             "Policy.", key="terms_box")
+def cb_parent_agree():
+    name = (st.session_state.get("guardian_name") or "").strip()
+    mem()["terms"] = {"version": LG.VERSION, "at": M.iso(D.now_utc()), "who": "parent", "guardian": name[:80]}
+    M.note(mem(), "A parent or guardian agreed to the Parental Consent Terms", "info")
+    M.touch(mem())
+
+
+def gate_page(p):
+    st.session_state.gate = p
+
+
+def legal_expanders(parent=False):
+    if parent:
+        with st.expander("Read the Parental Consent Terms"):
+            st.markdown(md_safe(LG.PARENT_TERMS))
+    with st.expander("Read the Terms of Service"):
+        st.markdown(md_safe(LG.TERMS))
+    with st.expander("Read the Privacy Policy"):
+        st.markdown(md_safe(LG.PRIVACY))
+
+
+def gate_head(title, lead, points):
+    st.html(f'<div class="md md-gate"><div class="md-h">{esc(title)}</div><div class="md-lead">{esc(lead)}</div><ul>'
+            + "".join(f"<li>{esc(x)}</li>" for x in points) + '</ul></div>')
+
+
+if not OWNER and (mem().get("terms") or {}).get("version") != LG.VERSION:
+    page = st.session_state.get("gate", "main")
+    if page == "parent":
+        gate_head("For parents and guardians.", "Your child asked to use Market Desk. Please read this and decide.",
+                  LG.PARENT_SUMMARY)
+        with st.container(key="gate"):
+            legal_expanders(parent=True)
+            st.text_input("Parent or guardian's full name", key="guardian_name", max_chars=80,
+                          help="Saved only in this browser, as your record of consent.")
+            ok = st.checkbox("I am this user's parent or legal guardian, I am 18 or older, they are at least 13, and I "
+                             "agree to the Parental Consent Terms, the Terms of Service and the Privacy Policy for "
+                             "myself and on their behalf.", key="parent_box")
+            named = len((st.session_state.get("guardian_name") or "").strip()) >= 3
             with st.container(horizontal=True, gap="small"):
-                st.button("Agree and continue", type="primary", disabled=not ok, on_click=cb_agree)
-                st.button("I don't agree", on_click=lambda: st.session_state.update(declined=True))
+                st.button("I give permission", type="primary", disabled=not (ok and named), on_click=cb_parent_agree)
+                st.button("I don't give permission", on_click=gate_page, args=("declined",))
+            st.button("Back", type="tertiary", icon=":material/arrow_back:", on_click=gate_page, args=("main",))
+    elif page in ("declined", "young"):
+        gate_head("Market Desk isn't available.",
+                  "No one under 13 may use Market Desk." if page == "young" else
+                  "Market Desk can only be used after agreeing to its terms.",
+                  ["You can close this page. Nothing was saved."])
+        with st.container(key="gate"):
+            st.button("Back", type="tertiary", icon=":material/arrow_back:", on_click=gate_page, args=("main",))
+    else:
+        gate_head("Before you start.", "Please read and agree to how Market Desk works.", LG.SUMMARY)
+        with st.container(key="gate"):
+            legal_expanders()
+            age = st.radio("How old are you?", ["18 or older", "13 to 17", "Under 13"], key="gate_age",
+                           horizontal=True)
+            if age == "18 or older":
+                ok = st.checkbox("I am 18 or older, and I have read and agree to the Terms of Service and the Privacy "
+                                 "Policy.", key="terms_box")
+                with st.container(horizontal=True, gap="small"):
+                    st.button("Agree and continue", type="primary", disabled=not ok, on_click=cb_agree)
+                    st.button("I don't agree", on_click=gate_page, args=("declined",))
+            elif age == "13 to 17":
+                st.caption("You can use Market Desk only if a parent or legal guardian agrees. Hand the phone to them "
+                           "for the next step.")
+                st.button("Continue to the parent page", type="primary", icon=":material/family_restroom:",
+                          on_click=gate_page, args=("parent",))
+            else:
+                st.button("Continue", type="primary", on_click=gate_page, args=("young",))
     st.stop()
 
 now = D.now_utc()
@@ -1365,6 +1446,8 @@ with st.container(key="legal", horizontal=True, horizontal_alignment="center", g
         terms_dialog()
     if st.button("Privacy Policy", type="tertiary"):
         privacy_dialog()
+    if st.button("Parental Consent", type="tertiary"):
+        parent_dialog()
 
 if view != "Ask":
     heartbeat()

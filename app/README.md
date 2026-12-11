@@ -10,6 +10,12 @@ The first time someone opens the app, it asks them to agree to the Terms of Serv
 (`app/core/legal.py`), or not use it. The agreement is remembered in their browser. Links to both are at the
 bottom of every page. Change `VERSION` in `legal.py` whenever either text changes, and everyone is asked again.
 
+- **13 to 17:** they choose "13 to 17" and hand the phone to a parent or guardian, who reads the Parental Consent
+  Terms, types their name and gives permission. Under 13 can't use it.
+- **You (the owner) skip all of this:** add `OWNER_KEY = "a long secret"` in the app's Settings -> Secrets, then
+  open your app once as `https://<your-app>.streamlit.app/?owner=<that secret>`. That browser remembers it (the
+  secret is removed from the address bar). Do it once on each phone or computer you use.
+
 ## What you see
 
 - **Your next move.** The most urgent instruction across the strategies you follow, with a live countdown to when

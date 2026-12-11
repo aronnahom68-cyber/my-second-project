@@ -9,8 +9,68 @@ SUMMARY = [
     "Trading can lose some or all of your money. Every trade you make is your own decision and your own risk.",
     "Prices can be late or wrong, and the AI assistant can make mistakes. Check before you act.",
     "The app never places trades, never holds your money and never asks for a broker login.",
-    "You must be 18 or older (or the age of majority where you live) to use it.",
+    "You must be 18 or older (or the age of majority where you live), or 13 to 17 with a parent or guardian's "
+    "consent. No one under 13 may use it.",
 ]
+
+PARENT_SUMMARY = [
+    "Your child may use Market Desk only with your permission, and you agree to every term on their behalf.",
+    "It is general information about four trading strategies, not financial advice. Trading can lose all the money.",
+    "Your child must not open trading accounts or trade on their own. Any real trade must go through an account you "
+    "own or control, where the law and your provider allow it.",
+    "You are responsible for supervising how your child uses the app and for anything that results from it.",
+    "You can withdraw permission at any time: tap \"Forget everything\" in Mine on their device, or stop them using it.",
+]
+
+PARENT_TERMS = f"""
+**Effective {EFFECTIVE}**
+
+These Parental Consent Terms apply when someone aged **13 to 17** (the "minor") uses Market Desk with the permission
+of their parent or legal guardian ("you"). They add to the Terms of Service and the Privacy Policy, which also apply
+in full. If anything here conflicts with them, the stricter protection for the operator and the minor applies.
+
+### 1. Who can give consent
+Only a parent or legal guardian who is 18 or older (or the age of majority where you live) and has legal authority
+over the minor may agree. By agreeing you confirm that this is true and that the minor is at least 13. **No one under
+13 may use the Service, even with consent.** Giving consent you are not entitled to give is a breach of these terms.
+
+### 2. What you agree to
+You agree to the Terms of Service, the Privacy Policy and these terms **for yourself and on behalf of the minor**,
+and you accept responsibility for the minor's compliance with them. Every disclaimer, risk statement, limitation of
+liability and release in the Terms of Service applies to you and to the minor.
+
+### 3. No trading by the minor
+The Service is educational information only. The minor must not use it to open accounts, trade, borrow, use
+leverage or short sell on their own, and must not lie about their age to any provider. Any real trade connected to
+the Service must be placed by you, through an account you own or control, where the law and that provider allow it.
+You decide whether any trade is made and you are responsible for it.
+
+### 4. Supervision
+You are responsible for supervising the minor's use of the Service, including the AI assistant, any trades recorded
+in the app, any money involved, and anything the minor does because of what they saw. The operator does not monitor
+minors' use and cannot verify anyone's age, identity or relationship.
+
+### 5. Responsibility and indemnity
+To the extent the law allows, you will defend, indemnify and hold harmless the operator from any claims, losses,
+damages, liabilities, costs and expenses (including reasonable legal fees) brought by you, the minor or anyone else
+arising from the minor's use of the Service, any trading connected to it, or any breach of these terms. You agree not
+to bring, and to the extent the law allows you release on the minor's behalf, any claim for trading or investment
+losses connected to the Service.
+
+### 6. Information
+The Service does not ask the minor for their name, email, school or other personal details, and they should not
+enter any in the app or the AI assistant. Your consent, the date and the name you type are saved only in the browser
+on this device, as described in the Privacy Policy.
+
+### 7. Withdrawing consent
+You may withdraw consent at any time by tapping "Forget everything" in the Mine tab on the minor's device, clearing
+the browser's data for the site, or stopping the minor from using the Service. The operator may also refuse or end a
+minor's use at any time.
+
+### 8. When the minor turns 18
+These terms end when the minor reaches the age of majority. To keep using the Service they must then agree to the
+Terms of Service themselves; the app will ask again when the terms next change.
+"""
 
 TERMS = f"""
 **Effective {EFFECTIVE}**
@@ -21,7 +81,9 @@ These Terms of Service ("Terms") are an agreement between you and the person who
 
 ### 1. Who can use it
 You must be at least 18 years old, or the age of majority where you live if that is higher, and able to enter a
-binding agreement. You may not use the Service where doing so is against the law. If you use it for a company or
+binding agreement. Someone aged 13 to 17 may use the Service only if a parent or legal guardian has agreed to the
+Parental Consent Terms for them. **No one under 13 may use the Service.** You may not use the Service where doing so
+is against the law. If you use it for a company or
 another person, you confirm you are allowed to accept these Terms for them, and "you" includes them.
 
 ### 2. Not financial advice
@@ -171,8 +233,10 @@ We do not sell your information, build advertising profiles, ask for your name, 
 details, or run advertising or analytics trackers in the app.
 
 ### 7. Children
-The Service is not for anyone under 18. If you believe a child has used it, clearing their browser data removes
-everything stored by the app on that device.
+The Service is not for anyone under 13. Someone aged 13 to 17 may use it only with a parent or guardian's consent
+under the Parental Consent Terms; the parent's consent, the date and the name they type are saved only in the
+browser on that device. If you believe a child under 13 has used it, clearing their browser data removes everything
+the app stored on that device.
 
 ### 8. Your choices
 You can view everything the app keeps by downloading a backup in Mine, delete it with "Forget everything", or stop
