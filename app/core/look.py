@@ -235,6 +235,8 @@ details.md-more .rk{color:var(--muted);font-size:11px;text-transform:uppercase;l
 .st-key-money_text input{font-size:30px!important;font-weight:650!important;letter-spacing:-.02em}
 .st-key-preset button{border-radius:999px!important;padding:2px 10px!important;min-height:0!important}
 .st-key-preset button p{font-size:13px!important}
+.st-key-gfilter{margin:6px 0 4px}
+.st-key-gfilter button{border-radius:999px!important}
 [data-testid="stButtonGroup"] [aria-label]{flex-wrap:wrap!important}
 [data-testid="stLayoutWrapper"]:has(>[class*="st-key-c-"]){flex:1 1 auto}
 .st-key-view{align-self:center;margin-top:34px}

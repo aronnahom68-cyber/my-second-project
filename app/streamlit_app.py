@@ -457,7 +457,7 @@ def card_html(c, tz, now):
             f'<div class="rk">What can go wrong</div><ul>{risks}</ul></details>') if not done(c) else ""
     return (f'<div class="md"><div class="md-row"><div><span class="md-chip{" rdy" if c["kind"] == "ready" else ""}">'
             f'{esc(chip)}</span>{f"<span class=md-tag>{tag}</span>" if tag else ""}<span class="md-state">{state}'
-            f'</span></div><div class="md-strat">{c["n"]} · {esc(S.SLOTS[c["slot"]]["short"])}</div></div>'
+            f'</span></div><div class="md-strat">{esc(S.SLOTS[c["slot"]]["short"])} · {esc(S.SLOTS[c["slot"]]["who"])}</div></div>'
             f'<div class="md-head">{esc(c["headline"])}</div><div class="md-sub">{esc(c["sub"])}</div>{you}{when}'
             f'{bar}{more}</div>')
 
@@ -529,6 +529,12 @@ def actions(c, uid):
         with st.container(horizontal=True, gap="small"):
             own_popover(c, uid)
             st.button("Not mine", key=f"n-{uid}", on_click=cb_not_mine, args=(c,), icon=":material/close:")
+
+
+def filter_name(s):
+    if s == "all":
+        return "All"
+    return f"{'Forex' if s == 's1' else S.SLOTS[s]['short']} · {S.SLOTS[s]['who']}"
 
 
 def render_cards(cards, tz, now, summary=True, buttons=True):
@@ -801,7 +807,7 @@ def mine_view(fol, guides, tz, now, cards):
                 p = px.get(t["id"])
                 pl, pct = M.money_pl(t, p)
                 plc = GREEN if (pct or 0) >= 0 else RED
-                strat = f"{S.SLOTS[t['slot']]['n']} · {S.SLOTS[t['slot']]['short']}" if t["slot"] else "Your own"
+                strat = filter_name(t["slot"]) if t["slot"] else "Your own"
                 side = "Short" if t["side"] < 0 else "Long"
                 with cols[j]:
                     with st.container(key=f"c-{uid}-{tn}-d{min(r + j, 9)}-{'now' if state == 'out' else 'x'}"):
@@ -828,7 +834,7 @@ def mine_view(fol, guides, tz, now, cards):
         with st.popover("Add a trade", icon=":material/add:", width="stretch"):
             st.selectbox("Strategy", ["own", "s1", "s2", "s3", "s4"], key="add_slot",
                          format_func=lambda s: "My own (no strategy)" if s == "own" else
-                         f"{S.SLOTS[s]['n']} · {S.SLOTS[s]['name']}")
+                         f"{S.SLOTS[s]['name']} ({S.SLOTS[s]['who']})")
             slot = st.session_state.add_slot
             if slot == "own":
                 st.text_input("Ticker", key="add_tk_own", placeholder="AAPL, BTC-USD, EUR/USD…")
@@ -1105,7 +1111,7 @@ with st.container(key="controls"):
             st.caption(":red[Type an amount of $1 or more, like 25 or 1,250.]")
     with b:
         st.pills("Strategies to follow", list(S.SLOTS), selection_mode="multi", key="slots",
-                 format_func=lambda s: f"{S.SLOTS[s]['n']} · {S.SLOTS[s]['short']}",
+                 format_func=filter_name,
                  help="1 Settlement-Day FX Timing · 2 Three-Average Trend · 3 Close-Location Swing · "
                       "4 Opening-Range Breakout. How each decides is at the bottom of the page.")
     with c:
@@ -1167,8 +1173,17 @@ if view == "Guide":
             '<div class="md-lead">Every instruction from the strategies you follow, worked out on live prices and '
             'sized to your money. Tell it what you buy and it follows your trades. Most urgent first.</div></div>')
     if slots:
-        render_cards(cards, tz, now)
-        errors_and_notes(guides, slots)
+        opts = ["all"] + list(slots)
+        if st.session_state.get("gfilter") not in opts:
+            st.session_state.gfilter = "all"
+        st.pills("Show", opts, key="gfilter", label_visibility="collapsed", format_func=filter_name)
+        pick = st.session_state.gfilter or "all"
+        shown = cards if pick == "all" else [c for c in cards if c.get("slot") == pick]
+        if shown:
+            render_cards(shown, tz, now)
+        else:
+            st.html(f'<div class="md md-keynote">Nothing from {esc(filter_name(pick))} right now.</div>')
+        errors_and_notes(guides, slots if pick == "all" else [pick])
 elif view in ("Stocks", "Forex"):
     fx = view == "Forex"
     group_slots = [s for s in slots if S.SLOTS[s]["group"] == ("forex" if fx else "stocks")]

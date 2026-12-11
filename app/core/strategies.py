@@ -27,7 +27,7 @@ import signals as sig  # noqa: E402  (the skill's scripts; data.py put them on t
 STRAT_DIR = os.path.join(D.APP, "rules")
 
 SLOTS = {
-    "s1": {"n": 1, "name": "Settlement-Day FX Timing", "file": "s1_settlement_fx.py", "short": "FX Timing",
+    "s1": {"who": "Claude", "n": 1, "name": "Settlement-Day FX Timing", "file": "s1_settlement_fx.py", "short": "FX Timing",
            "group": "forex",
            "rules": [
                "Buy USD/JPY 09:30-09:55 Tokyo, then sell it short 09:55-10:30 Tokyo, only on Japanese settlement days "
@@ -38,7 +38,7 @@ SLOTS = {
            "risks": ["The edge per trade is small: high broker costs can erase it.",
                      "Missed the entry time? Skip it: the rules never enter late.",
                      "A news spike can hit the stop."]},
-    "s2": {"n": 2, "name": "Three-Average Trend", "file": "s2_three_average_trend.py", "short": "Trend",
+    "s2": {"who": "Grok", "n": 2, "name": "Three-Average Trend", "file": "s2_three_average_trend.py", "short": "Trend",
            "group": "stocks",
            "rules": [
                "At each close, count the QQQ 50-, 150- and 200-day averages the price is above.",
@@ -47,7 +47,7 @@ SLOTS = {
            "risks": ["Until 4:00 PM the count can still change.",
                      "In a sideways market the price crosses back and forth.",
                      "The next open can gap away from the close."]},
-    "s3": {"n": 3, "name": "Close-Location Swing", "file": "s3_close_location_swing.py", "short": "Swing",
+    "s3": {"who": "Gemini", "n": 3, "name": "Close-Location Swing", "file": "s3_close_location_swing.py", "short": "Swing",
            "group": "stocks",
            "rules": [
                "S&P 500 and Japan: buy after a day that closes in its bottom 20%; sell after a close in the top half, "
@@ -57,7 +57,7 @@ SLOTS = {
            "risks": ["The day's high and low can still move the line before the close.",
                      "In a falling market dips keep dipping.",
                      "A gap can open below the stop."]},
-    "s4": {"n": 4, "name": "Opening-Range Breakout", "file": "s4_opening_range_breakout.py", "short": "Breakout",
+    "s4": {"who": "ChatGPT", "n": 4, "name": "Opening-Range Breakout", "file": "s4_opening_range_breakout.py", "short": "Breakout",
            "group": "stocks",
            "rules": [
                "Mark the high and low of the first 30 minutes after the open.",

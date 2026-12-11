@@ -19,6 +19,9 @@ to sell what you own. It never places orders and never asks for a broker login.
   - **Holding**: what the rules own now and what ends it.
   - **Waiting**: what has to happen first, and how far the price is from it.
 
+  The filter above the cards shows one strategy at a time: **Forex · Claude**, **Trend · Grok**,
+  **Swing · Gemini** or **Breakout · ChatGPT** (the AIs that wrote each strategy in the contest).
+
   "Why" on each card opens the conditions behind it and what can go wrong. Buy and sell cards have
   **I bought it** and **Skip**; tap one so the guide knows what you did.
 - **Mine.** What you own, with your profit or loss, and what to do with each one: hold, sell, or buy back. It also
