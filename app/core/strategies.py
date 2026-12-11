@@ -141,10 +141,12 @@ def qty_text(tk, units):
         lots = units / 100000
         return f"{lots:,.2f} lots" if lots >= MIN_LOT else (f"{units:,.0f} units" if units >= 100 else
                                                              f"{units_text(units)} units")
-    if tk in SHARES:
+    contract = tk in ("US500", "JP225", "DE40", "DAX", "XAUUSD") or any(c in tk for c in "=^-/")
+    if tk in SHARES or not contract:                 # funds and any stock you searched
         whole = abs(units - round(units)) < 1e-9
         return f"{int(round(units)):,} shares" if whole else f"{units_text(units)} shares"
-    return f"{units:,.3f} units"
+    whole = abs(units - round(units)) < 1e-9
+    return f"{int(round(units)):,} units" if whole else f"{units_text(units)} units"
 
 
 def size_shares(units, frac):

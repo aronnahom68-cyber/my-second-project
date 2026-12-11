@@ -41,8 +41,10 @@ bottom of every page. Change `VERSION` in `legal.py` whenever either text change
   **I bought it** (or **I sold it** on a sell) and **Skip**; tap one so the guide knows what you did. Skipped cards
   leave the guide (undo them in Mine). "Sell short" means you sell first and buy back later, so you don't need to
   own it. Positions the strategies took before you started stay off the guide unless you say you own one (in Mine).
-- **Mine.** What you own, with your profit or loss, and what to do with each one: hold, sell, or buy back. It also
+- **Mine.** Your portfolio: its value (your money plus profit or loss), the total profit or loss, what's open now and what you sold. Then what you own, with your profit or loss, and what to do with each one: hold, sell, or buy back. It also
   shows what you closed, a log of everything you told it, and **Add a trade** for trades you made on your own.
+- **Find any stock.** At the top of Stocks and Forex, type a name or ticker (Apple, TSLA, Coca-Cola, bitcoin) to
+  see it live with its chart. **Add to watch list**, or **I bought it** to put it in your portfolio.
 - **Stocks** and **Forex.** Live prices with today's line (forex: the last 24 hours), refreshed every few seconds.
   Badges show what the guide says about a ticker; pick one for a full chart with the guide's trigger and stop lines
   and the price you bought at. The stock watch list is yours to edit.

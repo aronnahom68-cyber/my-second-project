@@ -222,3 +222,18 @@ def have_node():
 
 def clear_cache():
     shutil.rmtree(CACHE, ignore_errors=True)
+
+
+SEARCH_TYPES = ("EQUITY", "ETF", "CURRENCY", "CRYPTOCURRENCY", "INDEX", "MUTUALFUND")
+
+
+def search(text):
+    """Yahoo Finance symbol search: a name or ticker -> [(symbol, name, kind, exchange)], best match first."""
+    quotes = yf.Search(text, max_results=10, news_count=0).quotes
+    out = []
+    for x in quotes:
+        sym = x.get("symbol")
+        if sym and x.get("quoteType") in SEARCH_TYPES:
+            out.append((sym, x.get("shortname") or x.get("longname") or sym, x.get("quoteType"),
+                        x.get("exchDisp") or x.get("exchange") or ""))
+    return out[:6]

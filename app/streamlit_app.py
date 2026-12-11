@@ -522,6 +522,23 @@ def sold_popover(ids, ticker, qty, px, uid, label="I sold it"):
                               width="stretch")
 
 
+def cb_own_buy(ticker, uid):
+    q, p = st.session_state.get(f"yq-{uid}") or 0, st.session_state.get(f"yp-{uid}") or 0
+    if q > 0 and p > 0:
+        M.add(mem(), None, ticker, None, 1, q, p)
+        st.toast(f"Saved. {ticker} is in your portfolio until you tell it you sold.", icon=":material/check_circle:")
+
+
+def own_buy_popover(ticker, price, uid, label="Did you buy it?"):
+    """Record a buy of anything (a stock you searched, or one a strategy is only watching)."""
+    word, mult, fmt, step = unit_of(ticker, None)
+    with st.popover(label, icon=":material/add_shopping_cart:"), st.form(f"fy-{uid}", border=False):
+        st.number_input(f"How many {word}", min_value=0.0, value=1.0, format=fmt, step=step, key=f"yq-{uid}")
+        st.number_input("At what price", min_value=0.0, value=float(price or 0), format=px_fmt(ticker),
+                        key=f"yp-{uid}")
+        st.form_submit_button("Save", type="primary", on_click=cb_own_buy, args=(ticker, uid), width="stretch")
+
+
 def own_popover(c, uid):
     word, mult, fmt, step = unit_of(c["ticker"], c.get("units"))
     r = (c.get("rule_trades") or [{}])[0]
@@ -542,8 +559,8 @@ def actions(c, uid):
                       icon=":material/undo:")
         elif c["kind"] in ("act", "ready"):
             with st.container(horizontal=True, gap="small"):
-                if c["kind"] == "act":
-                    bought_popover(c, uid, "I sold it" if c.get("side", 1) < 0 else "I bought it")
+                bought_popover(c, uid, ("I sold it" if c.get("side", 1) < 0 else "I bought it") if c["kind"] == "act"
+                               else "Did you buy it?")
                 st.button("Skip", key=f"k-{uid}", on_click=cb_skip, args=(c["key"], c["headline"]),
                           icon=":material/close:")
     elif st_ in ("mine", "out") and act in ("hold", "close"):
@@ -554,6 +571,8 @@ def actions(c, uid):
         with st.container(horizontal=True, gap="small"):
             own_popover(c, uid)
             st.button("Not mine", key=f"n-{uid}", on_click=cb_not_mine, args=(c,), icon=":material/close:")
+    elif c["kind"] == "wait" and c.get("ticker"):
+        own_buy_popover(S.show(c["ticker"]), c.get("price"), uid)
 
 
 def agenda(cards, tz, now, most=6):
@@ -604,6 +623,51 @@ def render_cards(cards, tz, now, summary=True, buttons=True):
                     st.html(card_html(c, tz, now))
                     if buttons:
                         actions(c, uid)
+
+
+@st.cache_data(ttl=3600, show_spinner=False, max_entries=300)
+def find_symbols(text):
+    try:
+        return D.search(text)
+    except Exception:
+        return []
+
+
+def cb_watch(sym):
+    st.session_state.stocks = list(dict.fromkeys(list(st.session_state.stocks) + [sym]))
+    st.toast(f"{sym} added to your watch list.", icon=":material/visibility:")
+
+
+def find_stock(tz):
+    """Search any stock, fund, currency or crypto by name or ticker; see it live; add it or record a buy."""
+    st.text_input("Find any stock", key="find_q", label_visibility="collapsed", icon=":material/search:",
+                  placeholder="Find any stock: type a name or ticker (Apple, TSLA, Coca-Cola, bitcoin)")
+    text = (st.session_state.get("find_q") or "").strip()
+    if not text:
+        return
+    hits = find_symbols(text.lower())
+    if not hits:
+        st.caption(f"Nothing found for \u201c{text}\u201d. Try the company name or its ticker.")
+        return
+    info = {h[0]: h for h in hits}
+    if st.session_state.get("find_pick") not in info:
+        st.session_state.find_pick = hits[0][0]
+    st.pills("Matches", list(info), key="find_pick", label_visibility="collapsed",
+             format_func=lambda s: f"{s} · {info[s][1][:22]}")
+    sym = st.session_state.get("find_pick") or hits[0][0]
+    _, name, kind, exch = info[sym]
+    q = snap((sym,), int(time.time() // 30))
+    with st.container(key="found"):
+        st.html(f'<div class="md md-found"><div class="n">{esc(name)}</div><div class="s">{esc(sym)} · '
+                f'{esc(kind.title().replace("Etf", "ETF"))}{" · " + esc(exch) if exch else ""}</div></div>')
+        if sym not in q:
+            st.caption("No live price for this one right now.")
+            return
+        chart(sym, q.get(sym), [], tz, sym.endswith("=X"))
+        with st.container(horizontal=True, gap="small"):
+            if sym not in st.session_state.stocks:
+                st.button("Add to watch list", icon=":material/visibility:", on_click=cb_watch, args=(sym,))
+            own_buy_popover(sym, q[sym]["price"], f"find-{sym}", "I bought it")
 
 
 def errors_and_notes(guides, slots):
@@ -829,11 +893,19 @@ def mine_view(fol, guides, tz, now, cards):
     st.html('<div class="md"><div class="md-h">Your trades. <span class="md-g">Remembered.</span></div>'
             '<div class="md-lead">Tap "I bought it" on a card, or add a trade here. The guide follows each one and '
             'tells you when to hold and when to sell, even after days away.</div></div>')
-    st.html(f'<div class="md md-stats"><div class="md-stat"><div class="k">Open trades</div><div class="v">'
-            f'{len(opens)}</div></div><div class="md-stat"><div class="k">Open profit / loss</div><div class="v" '
-            f'style="color:{GREEN if open_pl >= 0 else RED}">{usd(open_pl, True) if opens else "-"}</div></div>'
-            f'<div class="md-stat"><div class="k">Realised profit / loss</div><div class="v" '
-            f'style="color:{GREEN if real_pl >= 0 else RED}">{usd(real_pl, True) if closed else "-"}</div></div></div>')
+    start = float(st.session_state.money_val)
+    total = open_pl + real_pl
+    stat = lambda k, v, col=None: (f'<div class="md-stat"><div class="k">{k}</div><div class="v"'
+                                   f'{f" style=color:{col}" if col else ""}>{v}</div></div>')
+    st.html('<div class="md md-stats md-stats4">'
+            + stat("Portfolio value", usd(start + total), GREEN if total > 0 else RED if total < 0 else None)
+            + stat("Total profit / loss", f"{usd(total, True)} ({round(total / start * 100, 2) + 0:+.2f}%)"
+                   if opens or closed else "-", GREEN if total >= 0 else RED)
+            + stat(f"Open now ({len(opens)})", usd(open_pl, True) if opens else "-", GREEN if open_pl >= 0 else RED)
+            + stat("Sold (realised)", usd(real_pl, True) if closed else "-", GREEN if real_pl >= 0 else RED)
+            + f'</div><div class="md md-note">Portfolio value = your money ({usd(start)}) + profit or loss on what you '
+            f'hold now + what you made or lost on what you sold. Open trades update with live prices until you tap '
+            f'"I sold it".</div>')
     used = set()
     if opens:
         rows = sorted(opens, key=lambda t: (["out", "sell", "pending", "hold", "own", "off"].index(
@@ -1373,6 +1445,7 @@ elif view in ("Stocks", "Forex"):
             if fx else f"Your watch list, refreshed every {refresh} seconds. Badges show what the guide says.")
     st.html(f'<div class="md"><div class="md-h"><span class="md-g">{"Live forex." if fx else "Live stocks."}</span>'
             f'</div><div class="md-lead">{lead}</div></div>')
+    find_stock(tz)
     if fx:
         tickers = list(FOREX)
     else:

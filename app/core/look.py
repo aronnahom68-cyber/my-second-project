@@ -66,6 +66,14 @@ div[data-stale="true"], .stale-element{opacity:1!important;transition:none!impor
 .md-gate li{margin-bottom:6px}
 .st-key-gate{max-width:760px;margin:0 auto}
 .st-key-legal button p{font-size:12.5px!important;color:#8e8e93!important;text-decoration:underline}
+.md-stats.md-stats4{grid-template-columns:repeat(4,1fr)}
+@media (max-width:900px){.md-stats.md-stats4{grid-template-columns:repeat(2,1fr)}}
+.md-note{color:var(--muted);font-size:13px;margin:-6px 0 22px;line-height:1.55}
+.st-key-find_q input{font-size:17px!important;padding:14px 16px!important;border-radius:16px!important}
+.st-key-found{padding:18px;border-radius:24px;background:rgba(28,28,30,.55);border:1px solid var(--line);
+  margin:4px 0 26px;animation:rise .6s both}
+.md-found .n{font-size:24px;font-weight:700;color:var(--text);letter-spacing:-.01em}
+.md-found .s{color:var(--muted);font-size:14px;margin-top:2px}
 .md-disclaim{margin:40px 0 10px;padding-top:18px;border-top:1px solid var(--line);color:#8e8e93;font-size:12.5px;
   line-height:1.6;text-align:center}
 .md-pill{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;
