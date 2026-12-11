@@ -2,9 +2,9 @@
 
 ## Market Desk app
 
-[`app/`](app/README.md): live stocks and forex, and live BUY / SELL signals from the four strategies, with a signal
-monitor, a performance tracker and backtests. Runs free on Streamlit Community Cloud (open it on your phone) or with
-`streamlit run app/streamlit_app.py`.
+[`app/`](app/README.md): live stocks, live forex, and a guide that follows the four strategies and tells you when to
+buy, sell, hold or wait, sized to your money. It never trades. Runs free on Streamlit Community Cloud (open it on
+your phone) or with `streamlit run app/streamlit_app.py`.
 
 ## Trader skill
 

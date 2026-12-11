@@ -69,6 +69,70 @@ def quotes(tickers):
     return pd.DataFrame(rows)
 
 
+def _session(ticker, idx):
+    """The trading-day label of each UTC time: New York date for stocks, UTC date for forex (=X)."""
+    return idx.date if ticker.endswith("=X") else idx.tz_convert(NY).date
+
+
+def snapshot(tickers):
+    """One batched download for a watch list. Per ticker: price, time (UTC), previous close, change %, day high and
+    low, and the latest session's 5-minute closes (the line in its tile). Forex has no session: its "previous close"
+    is the price 24 hours ago and its line the last 24 hours. Tickers with no data are left out."""
+    tickers = list(dict.fromkeys(tickers))
+    if not tickers:
+        return {}
+    m5 = yf.download(tickers, period="5d", interval="5m", group_by="ticker", progress=False, auto_adjust=False,
+                     threads=True)
+    d1 = yf.download(tickers, period="10d", interval="1d", group_by="ticker", progress=False, auto_adjust=False,
+                     threads=True)
+    out = {}
+    for tk in tickers:
+        try:
+            a = (m5[tk] if isinstance(m5.columns, pd.MultiIndex) else m5).dropna(subset=["Close"])
+            b = (d1[tk] if isinstance(d1.columns, pd.MultiIndex) else d1).dropna(subset=["Close"])
+        except KeyError:
+            continue
+        if a.empty:
+            continue
+        idx = pd.DatetimeIndex(a.index)
+        idx = idx.tz_localize("UTC") if idx.tz is None else idx.tz_convert("UTC")
+        if tk.endswith("=X"):                            # forex trades around the clock: the last 24 hours
+            cut = idx[-1] - pd.Timedelta(hours=24)
+            today = a[idx > cut]
+            before = a[idx <= cut]
+            pc = float(before["Close"].iloc[-1]) if len(before) else float(today["Close"].iloc[0])
+        else:
+            days = _session(tk, idx)
+            day = days[-1]
+            today = a[days == day]
+            prev = b["Close"][pd.DatetimeIndex(b.index).date < day] if not b.empty else pd.Series(dtype=float)
+            if prev.empty:                               # fall back to the last 5-minute close of the day before
+                before = a[days < day]
+                prev = before["Close"] if not before.empty else pd.Series(dtype=float)
+            pc = float(prev.iloc[-1]) if len(prev) else np.nan
+        px = float(a["Close"].iloc[-1])
+        out[tk] = {"price": px, "time": idx[-1].tz_localize(None) + pd.Timedelta(minutes=5), "prev": pc,
+                   "chg": (px / pc - 1) * 100 if pc == pc and pc else np.nan,
+                   "high": float(today["High"].max()), "low": float(today["Low"].min()),
+                   "open": float(today["Open"].iloc[0]), "line": today["Close"].astype(float).to_numpy()}
+    return out
+
+
+def today_bars(ticker):
+    """The latest session's 1-minute bars (UTC index, naive) for the chart; 5-minute if 1-minute is empty. Forex:
+    the last 24 hours."""
+    for interval in ("1m", "5m"):
+        b = bars(ticker, period="5d", interval=interval)
+        if b.empty:
+            continue
+        if ticker.endswith("=X"):
+            return b[b.index > b.index[-1] - pd.Timedelta(hours=24)]
+        idx = pd.DatetimeIndex(b.index).tz_localize("UTC")
+        days = _session(ticker, idx)
+        return b[days == days[-1]]
+    return pd.DataFrame()
+
+
 def name_of(ticker):
     try:
         info = yf.Ticker(ticker).info

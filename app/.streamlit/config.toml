@@ -1,6 +1,19 @@
 [theme]
-base = "light"
-primaryColor = "#1f5fbf"
+base = "dark"
+primaryColor = "#2997ff"
+backgroundColor = "#000000"
+secondaryBackgroundColor = "#1c1c1e"
+textColor = "#f5f5f7"
+borderColor = "#2c2c2e"
+baseRadius = "12px"
+buttonRadius = "full"
+font = "sans-serif"
+
+[client]
+toolbarMode = "minimal"
 
 [server]
 headless = true
+
+[browser]
+gatherUsageStats = false
