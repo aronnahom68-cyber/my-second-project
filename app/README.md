@@ -13,6 +13,9 @@ to sell what you own. It never places orders and never asks for a broker login.
   on (the default) small amounts still get a buy, such as "Buy $0.33 of SPY"; with it off, an amount too small for
   one share gets "Not enough for 1 share of SPY". Forex shows lots, or units below 0.01 lots. With borrowing off
   (the default) no instruction uses more than your money.
+- **Today and market hours.** The top shows today's date and when US stocks and forex next open or close, with the
+  day and date. Every time in the app shows its day and date too.
+- **Coming up.** Above the cards, the next buys and sells grouped by day (Today, Tomorrow, Monday December 14...).
 - **Guide.** One card per instruction, most urgent first:
   - **Do it now / Scheduled**: buy or sell, how much, the stop, and the exact time.
   - **Get ready**: what happens if today closes near the current price, or when a set price is crossed.

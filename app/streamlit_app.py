@@ -109,11 +109,10 @@ def when_str(t, tz, now):
         d = "Tomorrow"
     elif lt.date() == (ln - pd.Timedelta(days=1)).date():
         d = "Yesterday"
-    elif abs(lt - ln) < pd.Timedelta(days=6):
-        d = f"{lt:%A}"
     else:
-        d = f"{lt:%a %-d %b}"
-    return f"{d} {lt:%-I:%M %p}"
+        d = f"{lt:%a}"
+    year = f", {lt:%Y}" if lt.year != ln.year else ""
+    return f"{d}, {lt:%b %-d}{year} · {lt:%-I:%M %p}"
 
 
 def countdown(t, now):
@@ -161,6 +160,16 @@ def us_open(now):
     t = S.ny(now)
     o, c = t.normalize() + pd.Timedelta(hours=9, minutes=30), t.normalize() + pd.Timedelta(hours=16)
     return t.weekday() < 5 and o <= t < c, S.utc(c)
+
+
+def fx_change(now):
+    """When forex next closes (it's open) or opens (it's closed): 5 PM New York, Friday / Sunday."""
+    t = S.ny(now)
+    if fx_open(now):
+        friday = t.normalize() + pd.Timedelta(days=(4 - t.weekday()) % 7, hours=17)
+        return S.utc(friday)
+    sunday = t.normalize() + pd.Timedelta(days=(6 - t.weekday()) % 7, hours=17)
+    return S.utc(sunday)
 
 
 def fx_open(now):
@@ -531,6 +540,28 @@ def actions(c, uid):
         with st.container(horizontal=True, gap="small"):
             own_popover(c, uid)
             st.button("Not mine", key=f"n-{uid}", on_click=cb_not_mine, args=(c,), icon=":material/close:")
+
+
+def agenda(cards, tz, now, most=6):
+    """Coming up: the next dated buys and sells, grouped by day."""
+    up = sorted((c for c in cards if not done(c) and c["kind"] in ("act", "ready") and c["when"] is not None
+                 and c["when"] >= now - pd.Timedelta(minutes=1)), key=lambda c: c["when"])[:most]
+    if not up:
+        return
+    ln = local(now, tz).date()
+    rows, last = [], None
+    for c in up:
+        lt = local(c["when"], tz)
+        if lt.date() != last:
+            last = lt.date()
+            word = ("Today" if last == ln else "Tomorrow" if last == ln + pd.Timedelta(days=1) else f"{lt:%A}")
+            rows.append(f'<div class="d">{word} <span>{lt:%B %-d}</span></div>')
+        verb = "SHORT" if c.get("action") == "open" and c.get("side", 1) < 0 else c["verb"]
+        rows.append(f'<div class="r"><span class="t">{lt:%-I:%M %p}</span><span class="w" style="color:'
+                    f'{VERB.get(verb, MUTED)}">{"Decide" if c["kind"] == "ready" else verb.title()}</span>'
+                    f'<span class="h">{esc(c["headline"])}</span><span class="s">{esc(filter_name(c["slot"]))}'
+                    f'</span></div>')
+    st.html(f'<div class="md md-agenda"><div class="k">Coming up</div>{"".join(rows)}</div>')
 
 
 def filter_name(s):
@@ -1104,12 +1135,15 @@ if KEEP_EARLY:
 now = D.now_utc()
 tz = zone()
 is_us, us_close = us_open(now)
-us_txt = (f"US stocks open · close {local(us_close, tz):%-I:%M %p}" if is_us else
-          f"US stocks closed · open {when_str(S.next_us(now, 9, 30), tz, now)}")
-st.html(f'<div class="md md-top"><div class="md-brand"><span class="md-logo"></span>Market Desk</div>'
+us_txt = (f"US stocks open · closes {local(us_close, tz):%-I:%M %p}" if is_us else
+          f"US stocks closed · opens {when_str(S.next_us(now, 9, 30), tz, now)}")
+fx_txt = f"Forex {'open · closes' if fx_open(now) else 'closed · opens'} {when_str(fx_change(now), tz, now)}"
+today_txt = f"{local(now, tz):%A, %B %-d}"
+st.html(f'<div class="md md-top"><div class="md-brand"><span class="md-logo"></span>Market Desk'
+        f'<span class="md-today">{esc(today_txt)}</span></div>'
         f'<div class="md-status"><span class="md-pill"><span class="md-dot{"" if is_us else " off"}"></span>'
         f'{esc(us_txt)}</span><span class="md-pill"><span class="md-dot{"" if fx_open(now) else " off"}"></span>'
-        f'Forex {"open" if fx_open(now) else "closed"}</span></div></div>')
+        f'{esc(fx_txt)}</span></div></div>')
 tape_box = st.empty()
 hero_box = st.container()
 
@@ -1191,6 +1225,7 @@ if view == "Guide":
         st.pills("Show", opts, key="gfilter", label_visibility="collapsed", format_func=filter_name)
         pick = st.session_state.gfilter or "all"
         shown = cards if pick == "all" else [c for c in cards if c.get("slot") == pick]
+        agenda(shown, tz, now)
         if shown:
             render_cards(shown, tz, now)
         else:
@@ -1270,6 +1305,9 @@ def heartbeat():
     if time.time() - st.session_state.get("_full_run", 0) > 50:
         st.rerun()
 
+
+st.html('<div class="md md-disclaim">This is not financial advice or an instruction to buy or sell. These are '
+        'strategies based on their creators\' knowledge; any trade you make is your own decision.</div>')
 
 if view != "Ask":
     heartbeat()
