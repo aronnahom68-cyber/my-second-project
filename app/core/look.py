@@ -271,6 +271,12 @@ details.md-more .rk{color:var(--muted);font-size:11px;text-transform:uppercase;l
 .st-key-gfilter{margin:6px 0 4px}
 .st-key-gfilter button{border-radius:999px!important}
 [data-testid="stButtonGroup"] [aria-label]{flex-wrap:wrap!important}
+.st-key-follow button[aria-pressed="true"] p::before{content:"✓ ";font-weight:700}
+.st-key-follow button[aria-pressed="false"] p::before{content:"+ ";opacity:.7}
+.st-key-follow button[aria-pressed="false"]{border-style:dashed!important;opacity:.8}
+.st-key-gfilterbox [data-testid="stWidgetLabel"] p{font-size:12px!important;letter-spacing:.08em;text-transform:uppercase;
+ color:#86868b!important}
+.st-key-gfilterbox [data-testid="stButtonGroup"] button{min-height:0!important;padding:4px 14px!important;font-size:14px!important}
 [data-testid="stLayoutWrapper"]:has(>.st-key-navbar){position:sticky;top:0;z-index:990}
 .st-key-navbar{padding:6px 0 6px;
  background:#000;

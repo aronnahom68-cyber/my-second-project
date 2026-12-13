@@ -1429,10 +1429,12 @@ with st.container(key="controls"):
         if st.session_state.get("money_bad"):
             st.caption(":red[Type an amount of $1 or more, like 25 or 1,250.]")
     with b:
-        st.pills("Strategies to follow", list(S.SLOTS), selection_mode="multi", key="slots",
-                 format_func=filter_name,
-                 help="1 Settlement-Day FX Timing · 2 Three-Average Trend · 3 Close-Location Swing · "
-                      "4 Opening-Range Breakout. How each decides is at the bottom of the page.")
+        with st.container(key="follow"):
+            st.pills("Strategies to follow", list(S.SLOTS), selection_mode="multi", key="slots",
+                     format_func=filter_name,
+                     help="Tap to follow or stop following. 1 Settlement-Day FX Timing · 2 Three-Average Trend · "
+                          "3 Close-Location Swing · 4 Opening-Range Breakout. How each decides is at the bottom of "
+                          "the page.")
     with c:
         with st.popover("Settings", icon=":material/tune:", width="stretch"):
             st.toggle("Fractional shares", key="frac",
@@ -1501,7 +1503,11 @@ if view == "Guide":
         opts = ["all"] + list(slots)
         if st.session_state.get("gfilter") not in opts:
             st.session_state.gfilter = "all"
-        st.pills("Show", opts, key="gfilter", label_visibility="collapsed", format_func=filter_name)
+        with st.container(key="gfilterbox"):
+            st.segmented_control("Show on the guide", opts, key="gfilter",
+                                 format_func=lambda s: "All" if s == "all" else S.SLOTS[s]["who"],
+                                 help="Only changes what this page shows. To stop following a strategy, use "
+                                      "Strategies to follow at the top.")
         pick = st.session_state.gfilter or "all"
         shown = cards if pick == "all" else [c for c in cards if c.get("slot") == pick]
         agenda(shown, tz, now)

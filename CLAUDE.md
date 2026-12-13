@@ -9,6 +9,9 @@ Final QOL update: the view bar (Guide/Stocks/Forex/Mine/Ask) stays pinned at the
 into "Waiting for the right moment (n)"; trades paused by Claude's safety switch are explained in the notes
 (`eng.md_notes`); the last view and guide filter are remembered (settings `view`, `gfilter`); Mine has
 "Download my trades (spreadsheet)" (CSV); Settings has an Add-to-Home-Screen tip.
+Then, on request: "Strategies to follow" pills show ✓ (followed) / + (not followed) (`st-key-follow`, CSS on
+`button[aria-pressed]`), and the guide filter is a labelled segmented control "Show on the guide" with AI names only
+(`st-key-gfilterbox`), so the two no longer look alike.
 
 Read this first. It is what the last session knew at the end of December 11, 2026 (last commit `ac898d4`).
 
