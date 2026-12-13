@@ -573,6 +573,10 @@ def eval_s1(P, money, leverage, tz, frac=True):
         res = cl.past_results(eng.ctx, row, int(eng.t1) // cl.DAY_NS + 1)
         n = cl.SWITCH[settle]
         status[tag] = (sum(res[-n:]) > 0) if len(res) >= n else None
+    label = {"yen_buy": "the USD/JPY buy", "yen_short": "the USD/JPY short", "euro_short": "the EUR/USD short"}
+    eng.md_notes = [f"Paused by its safety switch: {label.get(row[0], row[0])}. Its last {cl.SWITCH[row[8]]} "
+                    "results after costs add up below zero; it comes back by itself once they add up above zero."
+                    for row in cl.TRADES if status[row[0]] is False]
     cards = []
     for x in pos:
         row = cl.BY_TAG.get(x["tag"].split(" ")[0])
@@ -644,7 +648,8 @@ def guide(slot, P, money, leverage=False, tz=D.NY, frac=True):
     live = {m: float(v[0]) for m, v in P.get("live", {}).items()}
     try:
         eng, cards = EVAL[slot](P, money, leverage, tz, frac)
-        return {"cards": cards, "notes": P["notes"], "error": None, "rules": rules_of(eng, P), "live": live,
+        notes = list(P["notes"]) + list(getattr(eng, "md_notes", []))
+        return {"cards": cards, "notes": notes, "error": None, "rules": rules_of(eng, P), "live": live,
                 "alias": dict(P.get("alias", {}))}
     except Exception as e:  # one strategy failing never hides the others
         return {"cards": [], "notes": P.get("notes", []), "error": f"{type(e).__name__}: {e}",

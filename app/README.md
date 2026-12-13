@@ -42,8 +42,13 @@ bottom of every page. Change `VERSION` in `legal.py` whenever either text change
   Mine). The guide only tells you to sell something you bought: short trades ("Sell short": sell first, buy back
   later) are hidden unless you switch on **Settings → Show short trades**; then their button says **I shorted it**.
   Positions the strategies took before you started stay off the guide unless you say you own one (in Mine).
+- **Moving around.** The Guide / Stocks / Forex / Mine / Ask bar stays at the top of the screen while you scroll, and
+  the app reopens on the view and filter you used last. On the Guide, cards you can act on come first; strategies
+  that are only waiting fold into **Waiting for the right moment**. A trade paused by its safety switch is explained
+  under the cards.
 - **Mine.** Your portfolio: its value (your money plus profit or loss), the total profit or loss, what's open now and what you sold. Then what you own, with your profit or loss, and what to do with each one: hold, sell, or buy back. It also
   shows what you closed, a log of everything you told it, and **Add a trade** for trades you made on your own.
+  **Download my trades (spreadsheet)** saves every trade with prices, dates and profit or loss as a CSV file.
 - **Find any stock.** At the top of Stocks and Forex, type a name or ticker (Apple, TSLA, Coca-Cola, bitcoin) to
   see it live with its chart. **Add to watch list**, or **I bought it** to put it in your portfolio.
 - **Stocks** and **Forex.** Live prices with today's line (forex: the last 24 hours), refreshed every few seconds.

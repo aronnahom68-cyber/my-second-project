@@ -12,7 +12,9 @@ import html
 import json
 import os
 import re
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from zoneinfo import ZoneInfo
 
 import pandas as pd
@@ -24,7 +26,10 @@ from core import data as D
 from core import legal as LG
 from core import look as L
 from core import memory as M
+from core import quiet as Q
 from core import strategies as S
+
+Q.install()
 
 st.set_page_config(page_title="Market Desk", page_icon="◉", layout="wide", initial_sidebar_state="collapsed")
 
@@ -49,7 +54,7 @@ ORDER = {"act": 0, "ready": 1, "hold": 2, "wait": 3}
 STATE = {"act": "Scheduled", "ready": "Get ready", "hold": "Holding", "wait": "Waiting"}
 PRESETS = {"$1": 1, "$100": 100, "$1K": 1000, "$10K": 10000, "$91K": 91000}
 VIEWS = ["Guide", "Stocks", "Forex", "Mine", "Ask"]
-SETTINGS = ("money_val", "slots", "mode", "lev", "frac", "shorts", "refresh", "tz_name", "stocks")
+SETTINGS = ("money_val", "slots", "mode", "lev", "frac", "shorts", "refresh", "tz_name", "stocks", "view", "gfilter")
 MARKETS = {"s1": {"EUR/USD": "EURUSD", "USD/JPY": "USDJPY"}, "s2": {"QQQ": "QQQ"},
            "s3": {"SPY": "US500", "EWJ": "JP225", "GLD": "XAUUSD"}, "s4": {"SPY": "US500", "DAX": "DE40"}}
 MARKETS_ORIG = {"s3": {"US500": "US500", "JP225": "JP225", "XAUUSD": "XAUUSD"}, "s4": {"US500": "US500", "DE40": "DE40"}}
@@ -273,6 +278,10 @@ def apply_settings(s):
         st.session_state.tz_name = s["tz_name"]
     if isinstance(s.get("stocks"), list):
         st.session_state.stocks = [str(x)[:12] for x in s["stocks"]][:40]
+    if s.get("view") in VIEWS:
+        st.session_state.view = s["view"]
+    if s.get("gfilter") == "all" or s.get("gfilter") in S.SLOTS:
+        st.session_state.gfilter = s["gfilter"]
 
 
 def adopt(loaded):
@@ -416,10 +425,26 @@ def chart_bars(tk, bucket):
 
 
 def all_guides(slots, mode, money, leverage, tz, frac):
+    """The four strategies load their prices at the same time (most of the wait is downloads)."""
     t = time.time()
     each = round(money / max(len(slots), 1), 2)
-    return {s: guide_for(s, "orig" if s == "s1" else mode, int(t // PREP_EVERY[s]), int(t // 30), each, leverage, tz,
-                         frac) for s in slots}
+
+    def one(s):
+        return guide_for(s, "orig" if s == "s1" else mode, int(t // PREP_EVERY[s]), int(t // 30), each, leverage, tz,
+                         frac)
+    if len(slots) < 2:
+        return {s: one(s) for s in slots}
+    try:
+        from streamlit.runtime.scriptrunner import add_script_run_ctx, get_script_run_ctx
+        ctx = get_script_run_ctx()
+
+        def run(s):
+            add_script_run_ctx(threading.current_thread(), ctx)
+            return one(s)
+        with ThreadPoolExecutor(max_workers=len(slots)) as pool:
+            return dict(zip(slots, pool.map(run, slots)))
+    except ImportError:
+        return {s: one(s) for s in slots}
 
 
 def api_key():
@@ -620,10 +645,10 @@ def filter_name(s):
     return f"{'Forex' if s == 's1' else S.SLOTS[s]['short']} · {S.SLOTS[s]['who']}"
 
 
-def render_cards(cards, tz, now, summary=True, buttons=True):
-    used = set()
+def render_cards(cards, tz, now, summary=True, buttons=True, summary_of=None, used=None):
+    used = set() if used is None else used
     if summary:
-        live = [c for c in cards if not done(c)]
+        live = [c for c in (cards if summary_of is None else summary_of) if not done(c)]
         n = {k: sum(c["kind"] == k for c in live) for k in ORDER}
         n_due = sum(due(c, now) for c in live)
         mine = sum(c.get("mem") in ("mine", "out") for c in live)
@@ -899,6 +924,25 @@ STATUS = {"hold": ("Holding", TEAL), "sell": ("Sell", RED), "out": ("Sell now", 
           "own": ("Your own", MUTED), "off": ("Not followed", MUTED)}
 
 
+def trades_csv(m):
+    rows = []
+    for t in sorted(m["trades"], key=lambda t: t.get("at") or ""):
+        closed = t.get("status") != "open"
+        pl = M.closed_pl(t) if closed else None
+        pct = ((t["exit_price"] / t["price"] - 1) * 100 * t["side"]
+               if closed and t.get("exit_price") and t.get("price") else None)
+        rows.append({"Ticker": t["ticker"],
+                     "Strategy": filter_name(t["slot"]) if t.get("slot") else "My own",
+                     "Side": "Short" if t["side"] < 0 else "Long",
+                     "Quantity": round(t["qty"], 6), "Price in": round(t["price"], 5), "Date in (UTC)": t.get("at") or "",
+                     "Status": "Closed" if closed else "Open",
+                     "Price out": round(t["exit_price"], 5) if closed and t.get("exit_price") else "",
+                     "Date out (UTC)": t.get("exit_at") or "" if closed else "",
+                     "Profit/loss ($)": round(pl, 2) if pl is not None else "",
+                     "Profit/loss (%)": round(pct, 2) if pct is not None else ""})
+    return pd.DataFrame(rows).to_csv(index=False)
+
+
 def mine_view(fol, guides, tz, now, cards):
     m = mem()
     opens, closed = M.open_trades(m), M.closed_trades(m)
@@ -1040,6 +1084,11 @@ def mine_view(fol, guides, tz, now, cards):
     if st.session_state.get("mem_error"):
         st.warning("This browser blocks saving, so your trades last only until you close the page. Download a "
                    "backup to keep them.")
+    if m["trades"]:
+        st.download_button("Download my trades (spreadsheet)", trades_csv(m), "market-desk-trades.csv", "text/csv",
+                           icon=":material/table_view:", width="stretch", on_click="ignore",
+                           help="Every trade you told the app about, with prices, dates and profit or loss. Opens "
+                                "in Excel, Numbers or Google Sheets.")
     c1, c2, c3 = st.columns(3, gap="medium")
     with c1:
         st.download_button("Download backup", json.dumps(m, indent=1), "market-desk-backup.json", "application/json",
@@ -1402,6 +1451,8 @@ with st.container(key="controls"):
             st.select_slider("Price refresh", options=[5, 10, 15, 30, 60], key="refresh",
                              format_func=lambda s: f"{s} s")
             st.selectbox("Time zone", list(ZONES), key="tz_name")
+            st.caption("Tip: on a phone, Share → Add to Home Screen opens Market Desk like an app. Your view, "
+                       "filter and settings are remembered on this device.")
             if st.button("Reload everything", width="stretch"):
                 st.cache_data.clear()
                 D.clear_cache()
@@ -1432,8 +1483,9 @@ else:
         hero(cards, tz, now)
 
 n_mine = len(M.open_trades(mem()))
-st.segmented_control("View", VIEWS, key="view", label_visibility="collapsed",
-                     format_func=lambda v: f"Mine · {n_mine}" if v == "Mine" and n_mine else v)
+with st.container(key="navbar"):
+    st.segmented_control("View", VIEWS, key="view", label_visibility="collapsed",
+                         format_func=lambda v: f"Mine · {n_mine}" if v == "Mine" and n_mine else v)
 view = st.session_state.view or "Guide"
 if st.session_state.get("last_view") != view:
     st.session_state.last_view = view
@@ -1453,10 +1505,20 @@ if view == "Guide":
         pick = st.session_state.gfilter or "all"
         shown = cards if pick == "all" else [c for c in cards if c.get("slot") == pick]
         agenda(shown, tz, now)
-        if shown:
-            render_cards(shown, tz, now)
+        doing = [c for c in shown if c["kind"] != "wait" or c.get("mem")]
+        waiting = [c for c in shown if c["kind"] == "wait" and not c.get("mem")]
+        used_g = set()
+        if doing:
+            render_cards(doing, tz, now, summary_of=shown, used=used_g)
+        elif shown:
+            st.html('<div class="md md-keynote">Nothing to do right now. Below is what each strategy is waiting '
+                    'for.</div>')
         else:
             st.html(f'<div class="md md-keynote">Nothing from {esc(filter_name(pick))} right now.</div>')
+        if waiting:
+            with st.expander(f"Waiting for the right moment ({len(waiting)})", expanded=not doing,
+                             icon=":material/hourglass_empty:"):
+                render_cards(waiting, tz, now, summary=False, used=used_g)
         errors_and_notes(guides, slots if pick == "all" else [pick])
         off = [c for c in fol.get("shorts") or [] if pick == "all" or c.get("slot") == pick]
         if off:

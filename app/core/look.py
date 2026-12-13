@@ -271,6 +271,12 @@ details.md-more .rk{color:var(--muted);font-size:11px;text-transform:uppercase;l
 .st-key-gfilter{margin:6px 0 4px}
 .st-key-gfilter button{border-radius:999px!important}
 [data-testid="stButtonGroup"] [aria-label]{flex-wrap:wrap!important}
+[data-testid="stLayoutWrapper"]:has(>.st-key-navbar){position:sticky;top:0;z-index:990}
+.st-key-navbar{padding:6px 0 6px;
+ background:#000;
+ -webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
+ border-bottom:1px solid rgba(255,255,255,.06)}
+.st-key-navbar [data-testid="stButtonGroup"] [aria-label]{flex-wrap:nowrap!important;overflow-x:auto}
 [data-testid="stLayoutWrapper"]:has(>[class*="st-key-c-"]){flex:1 1 auto}
 .st-key-view{align-self:center;margin-top:34px}
 .st-key-view [role="radiogroup"]{background:rgba(28,28,30,.8);border-radius:999px;padding:4px;gap:2px;

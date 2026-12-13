@@ -1,5 +1,15 @@
 # Handoff: Market Desk and the trader skill
 
+**Project closed (December 13, 2026).** The person said Market Desk is done after the final quality-of-life update
+(commit after `a5a81c8`). Make no further changes unless they ask again.
+
+Final QOL update: the view bar (Guide/Stocks/Forex/Mine/Ask) stays pinned at the top while scrolling
+(`st-key-navbar`, sticky on its `stLayoutWrapper`); the four strategies load in parallel threads (`all_guides`, with
+`core/quiet.py` making `contextlib.redirect_stdout` per-thread; first load about 20 s -> 11 s); "waiting" cards fold
+into "Waiting for the right moment (n)"; trades paused by Claude's safety switch are explained in the notes
+(`eng.md_notes`); the last view and guide filter are remembered (settings `view`, `gfilter`); Mine has
+"Download my trades (spreadsheet)" (CSV); Settings has an Add-to-Home-Screen tip.
+
 Read this first. It is what the last session knew at the end of December 11, 2026 (last commit `ac898d4`).
 
 ## The person
