@@ -19,9 +19,20 @@
       .lbl { font: 500 21px "JetBrains Mono", monospace; fill: #9a9187; letter-spacing: 0.04em; }
       .lbl.gold { fill: #ffc428; }
       .lbl.it { font: italic 500 30px "EB Garamond", serif; fill: #d9d2c7; letter-spacing: 0; }
-      #title { position: absolute; left: 0; width: 1080px; top: 236px; text-align: center; font: 400 330px/0.86 "Archivo Black", sans-serif; letter-spacing: -0.045em; color: #f4efe6; }
-      #title .mask { display: inline-block; overflow: hidden; padding: 0 0.01em 0.04em; vertical-align: top; }
-      #title .ch { display: inline-block; will-change: transform; }
+      .title { position: absolute; left: 0; width: 1080px; top: 236px; text-align: center; font: 400 330px/0.86 "Archivo Black", sans-serif; letter-spacing: -0.045em; color: #f4efe6; }
+      .title .mask { display: inline-block; overflow: hidden; padding: 0 0.01em 0.04em; vertical-align: top; }
+
+      #cam { perspective: 1500px; perspective-origin: 540px 960px; }
+      #world { position: absolute; inset: 0; transform-style: preserve-3d; transform-origin: 540px 1000px; }
+      .L, #pipEx, #hzEx, #titleEx { position: absolute; inset: 0; transform-style: preserve-3d; }
+      .L > svg, svg.ex { position: absolute; left: 0; top: 0; }
+      #Lbg { transform: translateZ(-600px) scale(1.42); }
+      #Lcon { transform: translateZ(-140px) scale(1.095); }
+      #Lpip { transform: translateZ(0px); }
+      #Lhz { transform: translateZ(70px) scale(0.955); }
+      #Ltype { transform: translateZ(150px) scale(0.9); }
+      .title.ex .ch { color: #5c534c; }
+      .title .ch { display: inline-block; will-change: transform; }
       #rule { position: absolute; left: 300px; top: 552px; width: 480px; height: 10px; background: #ffc428; transform-origin: 0 50%; }
       #sub { position: absolute; left: 0; width: 1080px; top: 1392px; text-align: center; font: 800 46px "JetBrains Mono", monospace; letter-spacing: 0.32em; color: #f4efe6; text-indent: 0.32em; white-space: pre; }
       #meta { position: absolute; left: 120px; width: 840px; top: 1482px; display: flex; align-items: center; gap: 22px; font: 500 22px "JetBrains Mono", monospace; letter-spacing: 0.12em; color: #8a8178; white-space: nowrap; }
@@ -33,8 +44,8 @@
   <body>
     <div id="root" data-composition-id="main" data-start="0" data-duration="5" data-width="1080" data-height="1920" data-fps="30">
       <div id="stage" class="clip" data-start="0" data-duration="5" data-track-index="0">
-        <div id="cam">
-          <svg id="bg" width="1080" height="1920" viewBox="0 0 1080 1920">
+        <div id="cam"><div id="world">
+          <div class="L" id="Lbg"><svg id="bg" width="1080" height="1920" viewBox="0 0 1080 1920">
             <defs>
               <pattern id="g24" width="24" height="24" patternUnits="userSpaceOnUse" x="12" y="12"><path d="M24 0H0V24" fill="none" stroke="#1b1817" stroke-width="1" /></pattern>
               <pattern id="g120" width="120" height="120" patternUnits="userSpaceOnUse" x="60" y="60"><path d="M120 0H0V120" fill="none" stroke="#2a2422" stroke-width="1.5" /></pattern>
@@ -53,10 +64,10 @@
             <rect width="1080" height="1920" fill="url(#g24)" />
             <rect width="1080" height="1920" fill="url(#g120)" />
             <rect id="warmGlow" width="1080" height="1920" fill="url(#warm)" opacity="0" />
-          </svg>
+          </svg></div>
 
           <!-- construction drawing: the heart is drawn the way a type designer draws a glyph -->
-          <svg id="con" width="1080" height="1920" viewBox="0 0 1080 1920" fill="none">
+          <div class="L" id="Lcon"><svg id="con" width="1080" height="1920" viewBox="0 0 1080 1920" fill="none">
             <g id="cross" stroke="#4a423d" stroke-width="2">
               <line id="hx" x1="0" y1="880" x2="1080" y2="880" />
               <line id="vx" x1="540" y1="0" x2="540" y2="1920" />
@@ -85,12 +96,12 @@
               <text class="lbl" x="954" y="1540" text-anchor="end">#FFC428</text>
             </g>
             <g id="regs" stroke="#6b625b" stroke-width="2"></g>
-          </svg>
+          </svg></div>
 
           <!-- Pip, built in 40 px cells around the heart -->
-          <svg id="pip" width="1080" height="1920" viewBox="0 0 1080 1920"><g id="cells"></g></svg>
+          <div class="L" id="Lpip"><div id="pipEx"></div><svg id="pip" width="1080" height="1920" viewBox="0 0 1080 1920"><g id="cells"></g></svg></div>
 
-          <svg id="hz" width="1080" height="1920" viewBox="0 0 1080 1920" fill="none">
+          <div class="L" id="Lhz"><div id="hzEx"></div><svg id="hz" width="1080" height="1920" viewBox="0 0 1080 1920" fill="none">
             <circle id="shock" cx="540" cy="880" r="10" stroke="#ffc428" stroke-width="6" opacity="0" />
             <g id="heart" transform="translate(540 880) scale(1.75)">
               <g clip-path="url(#fillClip)">
@@ -99,13 +110,13 @@
               </g>
               <path id="hline" d="M0 112 L-122.4 -4 A72 72 0 0 1 0 -79.8 A72 72 0 0 1 122.4 -4 Z" stroke="#ffc428" stroke-width="2.4" stroke-linejoin="round" />
             </g>
-          </svg>
+          </svg></div>
 
-          <div id="title"><span class="mask"><span class="ch">P</span></span><span class="mask"><span class="ch">I</span></span><span class="mask"><span class="ch">P</span></span></div>
+          <div class="L" id="Ltype"><div id="titleEx"></div><div id="title" class="title"><span class="mask"><span class="ch">P</span></span><span class="mask"><span class="ch">I</span></span><span class="mask"><span class="ch">P</span></span></div>
           <div id="rule"></div>
           <div id="sub">WEARS THE WORLD</div>
-          <div id="meta"><span>EP.<b>01</b></span><span class="ln"></span><span>MATH · MECH · ART · CODE</span><span class="ln"></span><span>2026</span></div>
-        </div>
+          <div id="meta"><span>EP.<b>01</b></span><span class="ln"></span><span>MATH · MECH · ART · CODE</span><span class="ln"></span><span>2026</span></div></div>
+        </div></div>
         <canvas id="grain" width="604" height="1024"></canvas>
         <svg id="vg" width="1080" height="1920" viewBox="0 0 1080 1920"><rect width="1080" height="1920" fill="url(#vig)" /></svg>
       </div>
@@ -185,6 +196,31 @@
       const shadow = el("ellipse", { cx: 540, cy: 1312, rx: 330, ry: 14, fill: "#000", opacity: 0 }, cells);
       cells.insertBefore(shadow, cells.firstChild);
 
+
+      // ---- 2.5D: every flat layer gets depth. Pip and the heart are extruded by stacking live <use> copies
+      // behind them (they follow every animation), the name by stacking darker copies of its letters.
+      const ex = (hostId, refId, n, step, z0, filt) => {
+        const host = document.getElementById(hostId);
+        for (let k = n; k >= 1; k--) {
+          const sv = el("svg", { width: 1080, height: 1920, viewBox: "0 0 1080 1920", class: "ex" }, host);
+          el("use", { href: "#" + refId }, sv);
+          const d = k / n;
+          sv.style.transform = `translateZ(${z0 - k * step}px)`;
+          sv.style.filter = filt(d);
+        }
+      };
+      ex("pipEx", "cells", 12, 4, 0, (d) => `brightness(${0.62 - 0.3 * d}) saturate(1.1)`);
+      ex("hzEx", "heart", 9, 4, 0, (d) => `brightness(${0.7 - 0.35 * d}) saturate(1.3)`);
+      const tEx = document.getElementById("titleEx"), tSrc = document.getElementById("title");
+      for (let k = 10; k >= 1; k--) {
+        const c = tSrc.cloneNode(true);
+        c.removeAttribute("id");
+        c.classList.add("ex");
+        c.style.transform = `translateZ(${-k * 2.4}px)`;
+        c.querySelectorAll(".ch").forEach((ch) => (ch.style.color = k === 10 ? "#1d1816" : `rgb(${92 - k * 5},${83 - k * 5},${76 - k * 5})`));
+        tEx.appendChild(c);
+      }
+
       // ---- grain: one seeded noise tile, moved in whole steps each frame
       const gc = document.getElementById("grain"), gx = gc.getContext("2d");
       const im = gx.createImageData(gc.width, gc.height);
@@ -208,6 +244,13 @@
 
       // camera: one slow settle across the whole sting, never still
       tl.fromTo("#cam", { scale: 1.06, rotation: -0.6 }, { scale: 1, rotation: 0, duration: 5, ease: "power2.out" }, 0);
+      // the 2.5D camera: starts low and turned, swings round the core, settles square on the lockup
+      tl.fromTo("#world", { rotationX: 26, rotationY: -30, rotationZ: -2, z: -80 },
+        { rotationX: 10, rotationY: 14, rotationZ: 0, z: 0, duration: 2.6, ease: "power2.inOut" }, 0);
+      tl.to("#world", { rotationX: 3, rotationY: -5, duration: 2.4, ease: "power3.inOut" }, 2.6);
+      // the heart only has depth once it is solid gold
+      tl.fromTo("#hzEx", { opacity: 0 }, { opacity: 1, duration: 0.12, immediateRender: false }, 1.44);
+      tl.set("#hzEx", { opacity: 0 }, 0);
       // grain steps on 2s (12 fps), deterministic
       tl.to("#grain", { x: 48, y: -40, duration: 5, ease: "steps(60)" }, 0);
 
@@ -255,7 +298,7 @@
 
       tl.to(".tkl", { opacity: 0, duration: 0.3, ease: "power2.in" }, 2.2); // the dial numbers clear for the name
       // 2.50 — type: the name rises out of its mask on the beat, the rule cuts under it
-      tl.fromTo("#title .ch", { yPercent: 108, skewY: 8 }, { yPercent: 0, skewY: 0, duration: 0.7, stagger: 0.07 }, 2.5);
+      tl.fromTo(".title .ch", { yPercent: 108, skewY: 8 }, { yPercent: 0, skewY: 0, duration: 0.7, stagger: (i) => (i % 3) * 0.07 }, 2.5);
       tl.fromTo("#rule", { scaleX: 0 }, { scaleX: 1, duration: 0.6, ease: "expo.inOut" }, 2.75);
       // subline decodes left to right (deterministic scramble)
       const SUB = "WEARS THE WORLD", POOL = "#%&*+=<>/\\[]{}01∑∫π";
