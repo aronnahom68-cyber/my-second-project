@@ -1,0 +1,61 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+@font-face{font-family:'Archivo Black';src:url('assets/fonts/ArchivoBlack-400.woff2') format('woff2');}
+@font-face{font-family:'JetBrains Mono';font-weight:500;src:url('assets/fonts/JetBrainsMono-500.woff2') format('woff2');}
+@font-face{font-family:'JetBrains Mono';font-weight:800;src:url('assets/fonts/JetBrainsMono-800.woff2') format('woff2');}
+</style>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { width: 1080px; height: 1920px; overflow: hidden; background: #0a0908; color: #f2ede4; position: relative; }
+  .H { font-family: "Archivo Black", sans-serif; letter-spacing: -0.035em; line-height: 0.9; }
+  .M { font-family: "JetBrains Mono", monospace; font-weight: 800; letter-spacing: 0.2em; }
+  .gold { color: #ffc428; }
+  .abs { position: absolute; }
+  .ctr { left: 0; right: 0; text-align: center; }
+  /* light from the phone in a dark room */
+  #glow { left: 140px; top: 490px; width: 800px; height: 1000px; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(120,140,220,.32), rgba(120,140,220,.08) 60%, transparent); filter: blur(30px); }
+  #vig { inset: 0; background: radial-gradient(ellipse at 50% 52%, transparent 40%, rgba(0,0,0,.85) 100%); }
+  #grid { inset: 0; opacity: .07;
+    background-image: linear-gradient(#f2ede4 1px, transparent 1px), linear-gradient(90deg, #f2ede4 1px, transparent 1px);
+    background-size: 120px 120px; }
+  #phone { left: 290px; top: 610px; width: 500px; height: 900px; border-radius: 64px; border: 6px solid #3a3733;
+    background: linear-gradient(180deg, #232a44 0%, #151a2c 55%, #0d0f18 100%);
+    box-shadow: 0 0 0 2px #000, 0 40px 120px rgba(0,0,0,.8), 0 0 140px rgba(120,140,220,.35); overflow: hidden; transform: rotate(-4deg); }
+  #notch { left: 190px; top: 22px; width: 110px; height: 30px; border-radius: 15px; background: #000; }
+  #date { top: 98px; font: 500 26px "JetBrains Mono", monospace; letter-spacing: .16em; color: #b9b3c8; }
+  #clock { top: 140px; font-size: 172px; color: #f2ede4; letter-spacing: -0.04em; }
+  #bat { right: 40px; top: 30px; font: 800 24px "JetBrains Mono", monospace; color: #ff5a4e; }
+  .card { left: 26px; right: 26px; height: 112px; border-radius: 26px; background: rgba(255,255,255,.09); padding: 22px 24px 0 104px; }
+  .card i { position: absolute; left: 24px; top: 24px; width: 62px; height: 62px; border-radius: 16px; }
+  .card b { display: block; font: 800 24px "JetBrains Mono", monospace; letter-spacing: .08em; }
+  .card s { display: block; text-decoration: none; margin-top: 8px; font: 500 24px "JetBrains Mono", monospace; color: #b9b3c8; }
+  #tape { left: 150px; right: 150px; top: 1716px; height: 14px; background: #ffc428; transform: rotate(-1.5deg); }
+</style>
+</head>
+<body>
+  <div id="grid" class="abs"></div>
+  <div id="glow" class="abs"></div>
+
+  <div class="abs ctr M gold" style="top:150px;font-size:36px">3 HOURS AGO YOU SAID</div>
+  <div class="abs ctr H" style="top:218px;font-size:150px">“ONE MORE<br>VIDEO.”</div>
+
+  <div id="phone" class="abs">
+    <div id="notch" class="abs"></div>
+    <div id="bat" class="abs">7%</div>
+    <div id="date" class="abs ctr">TUESDAY · SCHOOL IN 4H</div>
+    <div id="clock" class="abs ctr H">2:47</div>
+    <div class="card abs" style="top:380px"><i style="background:#e5483d"></i><b>SCREEN TIME</b><s>3h 12m today</s></div>
+    <div class="card abs" style="top:508px"><i style="background:#7a7486"></i><b>BATTERY LOW</b><s>7% remaining</s></div>
+    <div class="card abs" style="top:636px"><i style="background:#5468d4"></i><b>FOR YOU</b><s>12 new videos</s></div>
+    <div class="card abs" style="top:764px;opacity:.5"><i style="background:#c9a22a"></i><b>UP NEXT</b><s>starting in 3…</s></div>
+  </div>
+
+  <div id="vig" class="abs"></div>
+  <div class="abs ctr H gold" style="top:1586px;font-size:124px">IT'S A TRAP.</div>
+  <div id="tape" class="abs"></div>
+</body>
+</html>
