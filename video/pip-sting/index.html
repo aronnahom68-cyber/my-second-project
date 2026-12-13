@@ -24,7 +24,7 @@
 
       #cam { perspective: 1500px; perspective-origin: 540px 960px; }
       #world { position: absolute; inset: 0; transform-style: preserve-3d; transform-origin: 540px 1000px; }
-      .L, #pipEx, #hzEx, #titleEx { position: absolute; inset: 0; transform-style: preserve-3d; }
+      .L, #titleEx { position: absolute; inset: 0; transform-style: preserve-3d; }
       .L > svg, svg.ex { position: absolute; left: 0; top: 0; }
       #Lbg { transform: translateZ(-600px) scale(1.42); }
       #Lcon { transform: translateZ(-140px) scale(1.095); }
@@ -38,6 +38,7 @@
       #meta { position: absolute; left: 120px; width: 840px; top: 1482px; display: flex; align-items: center; gap: 22px; font: 500 22px "JetBrains Mono", monospace; letter-spacing: 0.12em; color: #8a8178; white-space: nowrap; }
       #meta .ln { flex: 1; height: 2px; background: #3a3330; transform-origin: 50% 50%; }
       #meta b { color: #ffc428; font-weight: 500; }
+      #gl { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
       #grain { position: absolute; inset: -64px; width: 1208px; height: 2048px; opacity: 0.07; mix-blend-mode: screen; pointer-events: none; }
     </style>
   </head>
@@ -99,13 +100,13 @@
           </svg></div>
 
           <!-- Pip, built in 40 px cells around the heart -->
-          <div class="L" id="Lpip"><div id="pipEx"></div><svg id="pip" width="1080" height="1920" viewBox="0 0 1080 1920"><g id="cells"></g></svg></div>
+          <div class="L" id="Lpip"><svg id="pip" style="visibility:hidden" width="1080" height="1920" viewBox="0 0 1080 1920"><g id="cells"></g></svg></div>
 
-          <div class="L" id="Lhz"><div id="hzEx"></div><svg id="hz" width="1080" height="1920" viewBox="0 0 1080 1920" fill="none">
+          <div class="L" id="Lhz"><svg id="hz" width="1080" height="1920" viewBox="0 0 1080 1920" fill="none">
             <circle id="shock" cx="540" cy="880" r="10" stroke="#ffc428" stroke-width="6" opacity="0" />
             <g id="heart" transform="translate(540 880) scale(1.75)">
               <g clip-path="url(#fillClip)">
-                <path id="hfill" d="M0 112 L-122.4 -4 A72 72 0 0 1 0 -79.8 A72 72 0 0 1 122.4 -4 Z" fill="url(#gold)" />
+                <path id="hfill" d="M0 112 L-122.4 -4 A72 72 0 0 1 0 -79.8 A72 72 0 0 1 122.4 -4 Z" fill="url(#gold)" style="display:none" />
                 
               </g>
               <path id="hline" d="M0 112 L-122.4 -4 A72 72 0 0 1 0 -79.8 A72 72 0 0 1 122.4 -4 Z" stroke="#ffc428" stroke-width="2.4" stroke-linejoin="round" />
@@ -116,7 +117,7 @@
           <div id="rule"></div>
           <div id="sub">WEARS THE WORLD</div>
           <div id="meta"><span>EP.<b>01</b></span><span class="ln"></span><span>MATH · MECH · ART · CODE</span><span class="ln"></span><span>2026</span></div></div>
-        </div></div>
+        </div><canvas id="gl" width="1080" height="1920"></canvas></div>
         <canvas id="grain" width="604" height="1024"></canvas>
         <svg id="vg" width="1080" height="1920" viewBox="0 0 1080 1920"><rect width="1080" height="1920" fill="url(#vig)" /></svg>
       </div>
@@ -197,20 +198,7 @@
       cells.insertBefore(shadow, cells.firstChild);
 
 
-      // ---- 2.5D: every flat layer gets depth. Pip and the heart are extruded by stacking live <use> copies
-      // behind them (they follow every animation), the name by stacking darker copies of its letters.
-      const ex = (hostId, refId, n, step, z0, filt) => {
-        const host = document.getElementById(hostId);
-        for (let k = n; k >= 1; k--) {
-          const sv = el("svg", { width: 1080, height: 1920, viewBox: "0 0 1080 1920", class: "ex" }, host);
-          el("use", { href: "#" + refId }, sv);
-          const d = k / n;
-          sv.style.transform = `translateZ(${z0 - k * step}px)`;
-          sv.style.filter = filt(d);
-        }
-      };
-      ex("pipEx", "cells", 12, 4, 0, (d) => `brightness(${0.62 - 0.3 * d}) saturate(1.1)`);
-      ex("hzEx", "heart", 9, 4, 0, (d) => `brightness(${0.7 - 0.35 * d}) saturate(1.3)`);
+      // ---- the name gets depth from stacked darker copies of its letters (Pip and the heart are real 3D models below)
       const tEx = document.getElementById("titleEx"), tSrc = document.getElementById("title");
       for (let k = 10; k >= 1; k--) {
         const c = tSrc.cloneNode(true);
@@ -248,9 +236,6 @@
       tl.fromTo("#world", { rotationX: 26, rotationY: -30, rotationZ: -2, z: -80 },
         { rotationX: 10, rotationY: 14, rotationZ: 0, z: 0, duration: 2.6, ease: "power2.inOut" }, 0);
       tl.to("#world", { rotationX: 3, rotationY: -5, duration: 2.4, ease: "power3.inOut" }, 2.6);
-      // the heart only has depth once it is solid gold
-      tl.fromTo("#hzEx", { opacity: 0 }, { opacity: 1, duration: 0.12, immediateRender: false }, 1.44);
-      tl.set("#hzEx", { opacity: 0 }, 0);
       // grain steps on 2s (12 fps), deterministic
       tl.to("#grain", { x: 48, y: -40, duration: 5, ease: "steps(60)" }, 0);
 
@@ -280,6 +265,7 @@
       drawIn("#hline", 0.95, 0.4, "power2.inOut");
       tl.fromTo("#fillRect", { attr: { y: 160 } }, { attr: { y: -140 }, duration: 0.5, ease: "power3.in" }, 1.0);
       tl.to("#warmGlow", { opacity: 1, duration: 0.6, ease: "power2.out" }, 1.45);
+      tl.to("#hline", { opacity: 0, duration: 0.18, ease: "power2.in" }, 1.5);
       tl.fromTo("#shock", { attr: { r: 150 }, opacity: 0.9, strokeWidth: 10 }, { attr: { r: 620 }, opacity: 0, strokeWidth: 1, duration: 0.7, ease: "expo.out", immediateRender: false }, 1.5);
       tl.to("#heart", { attr: { transform: "translate(540 880) scale(1.92)" }, duration: 0.07, ease: "power2.out" }, 1.5);
       tl.to("#heart", { attr: { transform: "translate(540 880) scale(1.75)" }, duration: 0.12, ease: "power2.inOut" }, 1.57);
@@ -323,6 +309,169 @@
       tl.set({}, {}, 5);
 
       window.__timelines["main"] = tl;
+      window.__pip = { body, parts, eyes: [eyeL, eyeR], shadow, tl };
+      let glReady;
+      window.__hf.buildReady["gl"] = new Promise((r) => (glReady = r));
+      window.__glReady = () => glReady();
+    </script>
+    <script type="module">
+      // ---- real 3D: Pip as rounded voxel blocks, the heart as a bevelled gold solid, a floor that takes their shadow.
+      // Units are CSS pixels. The camera copies the page's CSS perspective exactly (1500 px, origin 540 960), so the
+      // models sit inside the same 2.5D world as the drawing and the type, and turn with it.
+      import * as THREE from "./assets/vendor/three/three.module.js";
+      import { RoomEnvironment } from "./assets/vendor/three/addons/environments/RoomEnvironment.js";
+      import { RoundedBoxGeometry } from "./assets/vendor/three/addons/geometries/RoundedBoxGeometry.js";
+
+      const P = 1500, D2R = Math.PI / 180;
+      const canvas = document.getElementById("gl");
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
+      renderer.setPixelRatio(1);
+      renderer.setSize(1080, 1920, false);
+      renderer.setClearColor(0x000000, 0);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 0.92;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.localClippingEnabled = true;
+
+      const scene = new THREE.Scene();
+      const pm = new THREE.PMREMGenerator(renderer);
+      scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+      scene.environmentIntensity = 0.3;
+
+      const camera = new THREE.PerspectiveCamera(2 * Math.atan(960 / P) / D2R, 1080 / 1920, 20, 6000);
+      camera.position.set(0, 0, P);
+
+      // lights are fixed to the camera: the world turns under them, so highlights travel across the blocks
+      const key = new THREE.DirectionalLight(0xfff0dc, 1.9);
+      key.position.set(-650, 900, 1300);
+      key.target.position.set(0, -120, 0);
+      key.castShadow = true;
+      key.shadow.mapSize.set(2048, 2048);
+      Object.assign(key.shadow.camera, { left: -900, right: 900, top: 900, bottom: -900, near: 200, far: 4200 });
+      key.shadow.bias = -0.0004;
+      key.shadow.normalBias = 1.5;
+      key.shadow.radius = 4;
+      scene.add(key, key.target);
+      const rim = new THREE.DirectionalLight(0xa8bcff, 1.4);
+      rim.position.set(900, 500, -900);
+      scene.add(rim);
+      const warm = new THREE.PointLight(0xffb020, 0, 900, 1.6); // the heart lights Pip from inside
+      scene.add(new THREE.HemisphereLight(0xffeedd, 0x1a1210, 0.3));
+
+      // css (x, y down) -> three (x, y up), origin at the perspective origin
+      const X = (x) => x - 540, Y = (y) => 960 - y;
+      const outer = new THREE.Group(), world = new THREE.Group();
+      outer.add(world);
+      world.position.set(0, 40, 0); // pivot = css transform-origin 540 1000
+      scene.add(outer);
+      world.add(warm);
+
+      // ---- Pip
+      const { body, parts, eyes, shadow, tl } = window.__pip;
+      const geos = {};
+      const box = (w, h, d, r) => (geos[[w, h, d, r]] ||= new RoundedBoxGeometry(w, h, d, 3, r));
+      const items = [];
+      const add = (g, depth, origin, mat, zFront) => {
+        const rc = g.querySelector("rect");
+        const x = +rc.getAttribute("x"), y = +rc.getAttribute("y"), w = +rc.getAttribute("width"), h = +rc.getAttribute("height");
+        const piv = new THREE.Group();
+        const oy = origin === "bottom" ? y + h : y + h / 2;
+        piv.position.set(X(x + w / 2), Y(oy), 0);
+        const m = new THREE.Mesh(box(w - 1.4, h - 1.4, depth, Math.min(4, w / 10)), mat || new THREE.MeshStandardMaterial({ color: new THREE.Color(rc.getAttribute("fill")), roughness: 0.7, metalness: 0, envMapIntensity: 0.6 }));
+        m.position.set(0, origin === "bottom" ? h / 2 : 0, zFront - depth / 2);
+        m.castShadow = m.receiveShadow = true;
+        piv.add(m);
+        world.add(piv);
+        items.push({ g, piv, origin, i: items.length });
+      };
+      body.forEach((g) => add(g, 40, "center", null, 20));
+      parts.filter((g) => !eyes.includes(g)).forEach((g) => {
+        const h = +g.querySelector("rect").getAttribute("height"), w = +g.querySelector("rect").getAttribute("width");
+        add(g, w > 40 ? 40 : 24, "bottom", null, w > 40 ? 20 : 12);
+      });
+      const eyeMat = new THREE.MeshStandardMaterial({ color: 0x020101, roughness: 0.9, envMapIntensity: 0 });
+      eyes.forEach((g) => add(g, 10, "center", eyeMat, 26));
+
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(1800, 1400), new THREE.ShadowMaterial({ opacity: 0, color: 0x000000 }));
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.set(0, Y(1300), 0);
+      floor.receiveShadow = true;
+      world.add(floor);
+
+      // ---- the heart: same outline as the drawing (two r72 arcs and the tangents to P), extruded and bevelled
+      const shape = new THREE.Shape();
+      const arc = (cx, cy, x0, y0, x1, y1, n) => {
+        const a0 = Math.atan2(y0 - cy, x0 - cx);
+        let a1 = Math.atan2(y1 - cy, x1 - cx);
+        if (a1 < a0) a1 += Math.PI * 2;
+        for (let k = 1; k <= n; k++) { const a = a0 + ((a1 - a0) * k) / n; shape.lineTo(cx + 72 * Math.cos(a), -(cy + 72 * Math.sin(a))); }
+      };
+      shape.moveTo(0, -112);
+      shape.lineTo(-122.4, 4);
+      arc(-60, -40, -122.4, -4, 0, -79.8, 48);
+      arc(60, -40, 0, -79.8, 122.4, -4, 48);
+      shape.lineTo(0, -112);
+      const HD = 34;
+      const hGeo = new THREE.ExtrudeGeometry(shape, { depth: HD, bevelEnabled: true, bevelThickness: 12, bevelSize: 9, bevelSegments: 8, curveSegments: 24 });
+      hGeo.translate(0, 0, -HD / 2);
+      hGeo.computeVertexNormals();
+      const clip = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
+      const gold = new THREE.MeshPhysicalMaterial({ color: 0xffa800, metalness: 0.95, roughness: 0.3, clearcoat: 0.5, clearcoatRoughness: 0.2,
+        envMapIntensity: 1.1, emissive: 0x4a2a00, emissiveIntensity: 0.35, side: THREE.DoubleSide, clippingPlanes: [clip] });
+      const heart = new THREE.Mesh(hGeo, gold);
+      heart.castShadow = true;
+      const hzLayer = new THREE.Group(); // css: translateZ(70px) scale(0.955) about the frame centre
+      hzLayer.position.z = 70;
+      hzLayer.scale.set(0.955, 0.955, 1);
+      const hPiv = new THREE.Group();
+      hPiv.add(heart);
+      hzLayer.add(hPiv);
+      world.add(hzLayer);
+
+      const elHeart = document.getElementById("heart"), elFill = document.getElementById("fillRect"), elGlow = document.getElementById("warmGlow"), elWorld = document.getElementById("world");
+      const get = gsap.getProperty;
+      const _p = new THREE.Plane();
+
+      function draw() {
+        // camera / world: mirror the CSS transform of #world (GSAP order: translate, rotateZ, rotateY, rotateX)
+        outer.position.set(0, -40, +get(elWorld, "z") || 0);
+        outer.rotation.set(-get(elWorld, "rotationX") * D2R, get(elWorld, "rotationY") * D2R, -get(elWorld, "rotationZ") * D2R, "ZYX");
+
+        // Pip blocks follow the hidden SVG cells' animation; unbuilt blocks wait behind and fly forward into place
+        for (const it of items) {
+          const sx = +get(it.g, "scaleX"), sy = +get(it.g, "scaleY");
+          const on = sx > 0.002 && sy > 0.002;
+          it.piv.visible = on;
+          if (!on) continue;
+          const lag = it.origin === "center" ? 1 - Math.min(1, sx) : 0;
+          it.piv.scale.set(sx, sy, Math.max(sx, 0.001));
+          it.piv.position.z = -lag * 220;
+          it.piv.rotation.set(lag * 0.9, lag * -0.7, 0);
+        }
+        floor.material.opacity = +get(shadow, "opacity") || 0;
+
+        // heart: attr transform "translate(tx ty) scale(k)" and the pour, read from the SVG
+        const n = (elHeart.getAttribute("transform").match(/-?[\d.]+/g) || [540, 880, 1.75]).map(Number);
+        hPiv.position.set(X(n[0]), Y(n[1]), 0);
+        hPiv.scale.setScalar(n[2]);
+        const fy = +elFill.getAttribute("y");
+        heart.visible = fy < 112;
+        outer.updateMatrixWorld(true);
+        clip.copy(_p.set(new THREE.Vector3(0, -1, 0), -fy).applyMatrix4(heart.matrixWorld));
+        if (fy <= -130) clip.set(new THREE.Vector3(0, 1, 0), 1e5);
+        const glow = +get(elGlow, "opacity") || 0;
+        warm.position.set(hPiv.position.x, hPiv.position.y, 38); // between the heart and the body: lights Pip, not the gold
+        warm.intensity = heart.visible ? 4000 * glow * (n[2] < 1 ? 1 : 0.15) : 0;
+        gold.emissiveIntensity = 0.12 + 0.5 * Math.max(0, glow - 1);
+
+        renderer.render(scene, camera);
+      }
+      window.addEventListener("hf-seek", draw);
+      tl.eventCallback("onUpdate", draw);
+      await renderer.compileAsync(scene, camera);
+      draw();
+      window.__glReady();
     </script>
   </body>
 </html>
