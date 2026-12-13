@@ -1,8 +1,10 @@
-"""Ep01 'One more video': voice + dark bed (ducked under the voice) + hits -> assets/audio/mix_pre.wav (then loudnorm to -14 LUFS)."""
+"""Ep01 'One more video': voice + a sad piano bed (written here, ducked under the voice) + a few soft whooshes.
+-> assets/audio/mix_pre.wav (then loudnorm to -14 LUFS). No clanks, ticks or gear sounds."""
 import wave, numpy as np
 SR, DUR = 44100, 54.0
 N = int(SR * DUR)
 RAW = "../pip-hf/assets/audio/raw/"
+rng = np.random.default_rng(7)
 def load(p):
     w = wave.open(p); a = np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, w.getnchannels()) / 32768
     assert w.getframerate() == SR, p
@@ -17,75 +19,87 @@ def lp(y, hz):
     k = 1 - np.exp(-2 * np.pi * hz / SR); z = 0.0; o = np.empty_like(y)
     for n in range(len(y)): z += k * (y[n] - z); o[n] = z
     return o
-music = np.zeros((N, 2)); sfx = np.zeros((N, 2))
 def put(bus, x, t, db=0.0):
     i = int(round(t * SR))
     if i < 0: x, i = x[-i:], 0
     j = min(N, i + len(x)); bus[i:j] += x[:j - i] * 10 ** (db / 20)
-X = {k: load(RAW + k + ".wav") for k in ["latch_1", "latch_2", "impact_1", "impact_2", "whoosh_1", "whoosh_2", "paper_1", "paper_2", "glitch_1", "glitch_2", "riser_1", "riser_2", "crt_1", "crt_2", "reel_1", "reel_2", "gears_1"]}
-vo = load("assets/audio/vo2.wav")
-F = 1 / 30
-# ---- bed: a low drone whose root follows the sections, plus a slow pulse that lifts on the fix
+
+# ---------------- piano ----------------
+def hz(m): return 440 * 2 ** ((m - 69) / 12)
+def note(m, dur, vel):
+    """Additive piano tone: slightly stretched partials, faster decay up high, two detuned strings, soft hammer."""
+    f = hz(m); L = int((dur + 1.6) * SR); t = np.arange(L) / SR
+    y = np.zeros(L)
+    for n in range(1, 11):
+        fn = f * n * np.sqrt(1 + 0.0004 * n * n)
+        if fn > 9000: break
+        a = vel ** (1 + 0.15 * n) / n ** 1.35
+        d = np.exp(-t * (0.45 + 0.55 * n) * (f / 220) ** 0.35)
+        y += a * d * (np.sin(2 * np.pi * fn * t) + 0.6 * np.sin(2 * np.pi * fn * 1.0007 * t + n))
+    y *= np.minimum(1, t / 0.004)
+    rel = np.clip((dur + 0.35 - t) / 0.35, 0, 1); y *= rel           # damper
+    h = int(0.012 * SR); y[:h] += 0.05 * vel * rng.standard_normal(h) * np.linspace(1, 0, h)
+    return y
+pno = np.zeros(N)
+def play(m, t0, dur, vel):
+    x = note(m, dur, vel); i = int(t0 * SR); j = min(N, i + len(x))
+    if i < N: pno[i:j] += x[:j - i]
+
+BPM = 72; BEAT = 60 / BPM; BAR = 4 * BEAT
+CH = {  # voicings, low to high
+    "Am": [45, 52, 57, 60, 64], "F": [41, 48, 53, 57, 60], "C": [36, 43, 48, 52, 55],
+    "G": [43, 50, 55, 59, 62], "E": [40, 47, 52, 56, 59], "Dm": [38, 45, 50, 53, 57]}
+prog = ["Am", "F", "C", "G", "Am", "F", "C", "E", "Am", "F", "C", "G", "F", "G", "Am", "Am", "Am"]
+FIX = 38.3
+for b, name in enumerate(prog):
+    t0 = b * BAR; v = CH[name]
+    if t0 > DUR: break
+    if t0 < 9.0 or b >= 15:                                   # hook and ending: slow rolled chords that ring
+        for k, m in enumerate(v): play(m, t0 + k * 0.07, BAR * (1.6 if b >= 15 else 1.0), 0.42 - k * 0.03)
+        continue
+    full = t0 >= FIX - BAR * 0.5
+    play(v[0] - 12 if full else v[0], t0, BAR, 0.5)           # bass on the bar
+    if full: play(v[0], t0, BAR, 0.35)
+    for k, idx in enumerate([1, 2, 3, 4, 3, 2, 3, 2]):        # soft eighth-note arpeggio
+        play(v[idx], t0 + k * BEAT / 2, BEAT * 0.9, (0.34 if full else 0.27) * (1.0 if k % 2 == 0 else 0.82))
+# a small sad melody over the fix and the payoff (bars 11-14)
+mel = [(11, 0, 76, 1.5), (11, 1.5, 74, 0.5), (11, 2, 72, 2),
+       (12, 0, 72, 1.5), (12, 1.5, 69, 0.5), (12, 2, 72, 2),
+       (13, 0, 74, 2), (13, 2, 71, 2),
+       (14, 0, 72, 1), (14, 1, 71, 1), (14, 2, 69, 2)]
+for b, beat, m, ln in mel: play(m, b * BAR + beat * BEAT, ln * BEAT, 0.5)
+# reverb: stereo noise impulse response, ~2.4 s tail, darker as it decays (FFT convolution)
+def reverb(x, secs=2.4):
+    L = int(secs * SR); t = np.arange(L) / SR; out = []
+    for s in (11, 12):
+        ir = np.random.default_rng(s).standard_normal(L) * np.exp(-6.9 * t / secs)
+        ir = lp(ir, 3500); ir[: int(0.02 * SR)] *= 0.3; ir /= np.sqrt((ir ** 2).sum())
+        n = 1 << int(np.ceil(np.log2(len(x) + L)))
+        out.append(np.fft.irfft(np.fft.rfft(x, n) * np.fft.rfft(ir, n), n)[: len(x)])
+    return np.stack(out, 1)
+pno = lp(pno, 5000)
+music = np.stack([pno, pno], 1) * 0.75 + reverb(pno) * 0.55
 t = np.arange(N) / SR
-sect = [(0, 46.2), (4.4, 41.2), (9.8, 43.65), (19.95, 46.2), (30.2, 41.2), (38.3, 55.0), (46.5, 49.0), (49.95, 41.2)]
-root = np.zeros(N)
-for a, f in sect: root[int(a * SR):] = f
-root = lp(root, 3.0)                                   # glide between roots
-ph = 2 * np.pi * np.cumsum(root) / SR
-y = 0.5 * np.sin(ph) + 0.22 * np.sin(1.5 * ph + 1) + 0.16 * np.sin(2.003 * ph + 2) + 0.3 * np.sin(0.5 * ph + 0.4)
-nz = lp(np.random.default_rng(5).standard_normal(N), 260)
-y = y * (0.8 + 0.2 * np.sin(2 * np.pi * 0.3 * t)) + 1.2 * nz * (0.5 + 0.5 * np.sin(2 * np.pi * 0.45 * t))
-# soft heartbeat-ish pulse at 60 BPM under tricks and fix (not in the hook)
-pulse = np.zeros(N)
-for b in np.arange(9.8, 49.9, 1.0):
-    i = int(b * SR); L = int(0.25 * SR); env = np.exp(-np.arange(L) / (0.05 * SR)); pulse[i:i + L] += env[: len(pulse[i:i + L])] * np.sin(2 * np.pi * 52 * np.arange(L) / SR)[: len(pulse[i:i + L])]
-lift = np.clip((t - 38.3) / 0.5, 0, 1) * np.clip((49.95 - t) / 0.3, 0, 1)
-y = y + pulse * (0.5 + 0.6 * lift)
-env = np.minimum(1, t / 0.15) * np.clip((DUR - t) / 1.2, 0, 1)
-music += np.stack([y, np.roll(y, 300)], 1) * env[:, None] * 0.3
-# ---- hits, on the picture
-def H(name, a, b, t, db, fi=0.002, fo=0.03): put(sfx, fade(cut(X[name], a, b), fi, fo), t, db)
-H("whoosh_2", 0, 0.46, -0.02, -4)
-for k in range(5): H("latch_1", 0.14, 0.3, 0.35 + k * 0.24 - 0.02, -11 - k)
-H("glitch_2", 0.1, 0.45, 2.02, -9); H("impact_2", 0, 1.4, 2.13 + F - 0.015, -4, 0.001, 0.6)
-H("whoosh_1", 0.05, 0.6, 4.05 - 0.2, -8)
-H("latch_2", 0.15, 0.32, 4.56 + F - 0.09, -9); H("paper_2", 0.0, 0.4, 5.78, -6)          # strike LAZY
-H("impact_1", 0, 1.2, 7.1 + F - 0.015, -5, 0.001, 0.5)                                       # BY DESIGN
-for k in range(3): H("latch_2", 0.15, 0.32, 7.55 + k * 0.22 + 0.25, -13)
-H("glitch_1", 0.1, 0.35, 8.4, -14)
-H("whoosh_2", 0, 0.46, 9.5 - 0.1, -6)
-H("latch_1", 0.12, 0.33, 9.94 + F - 0.066, -8); H("impact_1", 0, 1.0, 11.17 + F - 0.015, -6, 0.001, 0.4)
-for t0 in (12.57, 14.3, 15.89): H("paper_1", 0.0, 0.5, t0, -10)
-for t0 in (13.7, 15.2): H("latch_1", 0.12, 0.33, t0 - 0.06, -5)
-H("reel_1", 0.0, 2.2, 15.95, -16, 0.2, 0.8)
-H("impact_2", 0, 1.2, 17.44 + F - 0.015, -6, 0.001, 0.5)
-H("whoosh_1", 0.05, 0.6, 19.65 - 0.15, -6)
-H("latch_1", 0.12, 0.33, 20.11 + F - 0.066, -8); H("impact_1", 0, 1.0, 21.18 + F - 0.015, -6, 0.001, 0.4)
-H("gears_1", 0.0, 0.5, 21.0, -10)                                                            # lever
-H("reel_2", 0.0, 2.6, 21.05, -8, 0.05, 0.3)                                                   # reels spinning
-for t0, d in ((23.8, -4), (24.61, -4)): H("latch_1", 0.12, 0.33, t0 - 0.06, d)
-H("impact_2", 0, 1.8, 25.95 + F - 0.015, -1, 0.001, 0.8); H("riser_2", 0, 0.87, 25.95 - 0.87, -10, 0.05, 0.005)
-H("gears_1", 0.0, 0.5, 27.0, -10); H("reel_2", 0.0, 2.9, 27.1, -10, 0.3, 0.6); H("gears_1", 0.0, 0.5, 28.4, -12)
-H("whoosh_2", 0, 0.46, 29.9 - 0.05, -5)
-H("latch_1", 0.12, 0.33, 30.59 + F - 0.066, -8); H("impact_1", 0, 1.0, 31.63 + F - 0.015, -6, 0.001, 0.4)
-for k in range(3): H("crt_1", 0.0, 0.07, 33.45 + k * 0.6, -6, 0.001, 0.03)                  # 3, 2, 1
-for k, t0 in enumerate([35.25, 35.95, 36.45, 36.85, 37.15, 37.4, 37.62]): H("whoosh_2", 0.05, 0.3, t0 - 0.02, -10 - k * 0.5)
-H("impact_2", 0, 1.0, 35.83 + F - 0.015, -8, 0.001, 0.4)
-H("whoosh_1", 0.05, 0.6, 38.0 - 0.15, -8)
-H("latch_2", 0.15, 0.32, 38.6 + F - 0.09, -9); H("impact_1", 0, 1.4, 39.45 - 0.01, -2, 0.001, 0.6)  # the floor lands
-for t0 in (40.16, 41.81, 44.86): H("latch_1", 0.12, 0.33, t0 + 0.05, -7)
-H("paper_1", 0.0, 0.5, 40.6, -12); H("gears_1", 0.0, 0.9, 42.3, -12)
-H("latch_1", 0.12, 0.33, 45.66 - 0.05, -2); H("crt_2", 0.0, 0.2, 45.66, -10)                # autoplay OFF
-H("paper_2", 0.0, 0.4, 47.75, -6)
-H("impact_1", 0, 1.2, 48.55 + F - 0.015, -4, 0.001, 0.5); H("latch_1", 0.12, 0.33, 48.95 - 0.06, -3)
-H("crt_1", 0.0, 0.35, 50.6, -6, 0.001, 0.15)                                                  # screen off
-H("latch_2", 0.15, 0.32, 51.75, -9); H("latch_1", 0.12, 0.33, 52.55, -4); H("riser_1", 0, 0.84, 52.6 - 0.84, -16, 0.05, 0.005)
-# ---- voice, with the bed ducked under it (sidechain on a smoothed voice envelope)
+music *= (np.minimum(1, t / 0.3) * np.clip((DUR - t) / 1.5, 0, 1))[:, None]
+
+# ---------------- soft scene whooshes only ----------------
+sfx = np.zeros((N, 2))
+X = {k: load(RAW + k + ".wav") for k in ["whoosh_1", "whoosh_2", "riser_2"]}
+def H(name, a, b, t, db, fi=0.01, fo=0.08): put(sfx, fade(cut(X[name], a, b), fi, fo), t, db)
+for t0, nm in ((4.05 - 0.2, "whoosh_1"), (9.5 - 0.1, "whoosh_2"), (19.65 - 0.15, "whoosh_1"), (29.9 - 0.05, "whoosh_2"), (38.0 - 0.15, "whoosh_1")):
+    H(nm, 0.05, 0.6, t0, -12)
+H("riser_2", 0, 0.87, 25.95 - 0.87, -16, 0.05, 0.02)
+sfx = np.stack([lp(sfx[:, 0], 4000), lp(sfx[:, 1], 4000)], 1)
+
+# ---------------- voice, with the piano ducked under it ----------------
+vo = load("assets/audio/vo2.wav")
 vbus = np.zeros((N, 2)); put(vbus, vo, 0.0, 0)
+vr = np.sqrt((vbus[vbus[:, 0] ** 2 > 1e-5, 0] ** 2).mean())
+mr = np.sqrt((music[:, 0] ** 2).mean())
+music *= 0.30 * vr / mr                                      # piano sits ~10 dB under the voice
 ve = lp(np.abs(vbus[:, 0]), 6.0); ve = ve / (ve.max() + 1e-9)
-duck = 1 - 0.55 * np.clip(ve * 5, 0, 1)
-music *= duck[:, None]
-mix = vbus * 10 ** (2 / 20) + music + sfx * 10 ** (-3 / 20)
+music *= (1 - 0.4 * np.clip(ve * 5, 0, 1))[:, None]
+mix = vbus * 10 ** (2 / 20) + music + sfx
 pk = np.abs(mix).max(); mix *= 0.89 / pk
 y16 = (np.clip(mix, -1, 1) * 32767).astype(np.int16)
 w = wave.open("assets/audio/mix_pre.wav", "wb"); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes(y16.tobytes()); w.close()
