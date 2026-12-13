@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="en" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="assets/vendor/gsap.min.js"></script>
+    <style>
+      @font-face{font-family:'Archivo Black';font-weight:400;font-display:block;src:url('assets/fonts/ArchivoBlack-400.woff2') format('woff2');}
+      @font-face{font-family:'JetBrains Mono';font-weight:500;font-display:block;src:url('assets/fonts/JetBrainsMono-500.woff2') format('woff2');}
+      @font-face{font-family:'JetBrains Mono';font-weight:800;font-display:block;src:url('assets/fonts/JetBrainsMono-800.woff2') format('woff2');}
+      @font-face{font-family:'EB Garamond';font-style:italic;font-weight:500;font-display:block;src:url('assets/fonts/EBGaramond-500i.woff2') format('woff2');}
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0a0908; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #0a0908; color: #f2ede4; }
+      .scene { position: absolute; inset: 0; overflow: hidden; background: #0a0908; }
+      .cam { position: absolute; inset: 0; transform-origin: 540px 960px; }
+      svg { position: absolute; left: 0; top: 0; overflow: visible; }
+      .H { font-family: "Archivo Black", sans-serif; font-weight: 400; letter-spacing: -0.035em; line-height: 0.92; }
+      .M { font-family: "JetBrains Mono", monospace; font-weight: 500; letter-spacing: 0.08em; }
+      .MB { font-family: "JetBrains Mono", monospace; font-weight: 800; letter-spacing: 0.02em; }
+      .gold { color: #ffc428; } .dim { color: #8a8178; }
+      .abs { position: absolute; }
+      .ctr { left: 0; width: 1080px; text-align: center; }
+      .mask { display: inline-block; overflow: hidden; vertical-align: top; padding: 0 0.02em 0.06em; }
+      .mask > span { display: inline-block; }
+      .lbl { font: 500 24px "JetBrains Mono", monospace; letter-spacing: 0.14em; color: #8a8178; }
+      .kick { font: 800 30px "JetBrains Mono", monospace; letter-spacing: 0.32em; color: #ffc428; text-indent: 0.32em; }
+      .vg { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 75% 60% at 50% 48%, rgba(0,0,0,0) 40%, rgba(0,0,0,0.78) 100%); }
+      #grain { position: absolute; inset: -64px; width: 1208px; height: 2048px; opacity: 0.075; mix-blend-mode: screen; pointer-events: none; }
+      .card { position: absolute; left: 306px; width: 468px; height: 108px; border-radius: 26px; background: rgba(38,40,48,0.92);
+        border: 1.5px solid rgba(255,255,255,0.08); display: flex; align-items: center; gap: 20px; padding: 0 24px; }
+      .card .ic { width: 56px; height: 56px; border-radius: 16px; flex: none; }
+      .card b { display: block; font: 800 22px "JetBrains Mono", monospace; letter-spacing: 0.04em; color: #f2ede4; }
+      .card s { display: block; text-decoration: none; font: 500 22px "JetBrains Mono", monospace; color: #9a9aa6; margin-top: 6px; white-space: nowrap; }
+      .fix { position: absolute; left: 110px; width: 860px; height: 196px; border-radius: 28px; background: #151311; border: 2px solid #2c2724; }
+      .fix .n { position: absolute; left: 34px; top: 50%; margin-top: -42px; width: 84px; height: 84px; border-radius: 50%; border: 3px solid #ffc428;
+        font: 800 40px/78px "JetBrains Mono", monospace; text-align: center; color: #ffc428; }
+      .fix .t { position: absolute; left: 150px; right: 180px; top: 50%; transform: translateY(-50%); font: 400 44px/1.02 "Archivo Black", sans-serif; letter-spacing: -0.02em; }
+      .fix svg { left: auto; right: 0; }
+      .vc { position: absolute; width: 420px; height: 640px; border-radius: 34px; overflow: hidden; border: 2px solid #2c2a30; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="54" data-width="1080" data-height="1920" data-fps="30">
+
+      <!-- 0 · HOOK: "You said one more video. That was three hours ago." -->
+      <div id="s0" class="scene clip" data-start="0" data-duration="4.4" data-track-index="0"><div class="cam" id="c0">
+        <svg id="s0svg" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
+        <div class="abs ctr M dim" style="top:150px;font-size:30px;letter-spacing:0.3em" id="t0a">YOU SAID</div>
+        <div class="abs ctr H" style="top:204px;font-size:118px"><span class="mask"><span class="w0">“ONE</span></span> <span class="mask"><span class="w0">MORE</span></span></div>
+        <div class="abs ctr H" style="top:316px;font-size:118px"><span class="mask"><span class="w0">VIDEO.”</span></span></div>
+        <div id="phone" class="abs" style="left:290px;top:520px;width:500px;height:980px">
+          <div class="abs" id="scr" style="inset:14px;border-radius:58px;overflow:hidden;background:radial-gradient(120% 70% at 50% 18%, #2a3350 0%, #121521 55%, #07080c 100%)">
+            <div class="abs M" style="left:46px;top:30px;font-size:22px;color:#cfd3e6;letter-spacing:0.02em">2:47</div>
+            <div class="abs M" style="right:46px;top:30px;font-size:22px;color:#cfd3e6;letter-spacing:0.02em"><span id="bat">31</span>%</div>
+            <div class="abs" style="right:100px;top:34px;width:34px;height:16px;border:2px solid #cfd3e6;border-radius:4px"><div id="batF" style="position:absolute;left:1px;top:1px;bottom:1px;width:31%;background:#cfd3e6;border-radius:1px"></div></div>
+            <div class="abs ctr M" style="width:472px;top:118px;font-size:24px;color:#aab0c8;letter-spacing:0.12em">TUESDAY · SCHOOL IN 4H 13M</div>
+            <div class="abs ctr H" style="width:472px;top:158px;font-size:178px;color:#e9ecf8;letter-spacing:-0.02em">2:47</div>
+          </div>
+        </div>
+        <div id="cards" class="abs" style="inset:0;clip-path:inset(534px 304px 434px 304px round 58px)"></div>
+        <div class="abs ctr H gold" id="ago" style="top:1556px;font-size:66px">THAT WAS 3 HOURS AGO.</div>
+      </div><div class="vg"></div></div>
+
+      <!-- 1 · "It's not because you're lazy. The app was built so you'd never find the end." -->
+      <div id="s1" class="scene clip" data-start="4.4" data-duration="5.4" data-track-index="0"><div class="cam" id="c1">
+        <svg id="s1svg" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
+        <div class="abs ctr H" style="top:236px;font-size:150px"><span class="mask"><span class="w1">NOT</span></span> <span class="mask" style="position:relative"><span class="w1" id="lazy">LAZY.</span></span></div>
+        <div class="abs" id="strike" style="left:520px;top:300px;width:420px;height:16px;background:#ffc428;transform-origin:0 50%"></div>
+        <div class="abs ctr H gold" style="top:392px;font-size:150px"><span class="mask"><span class="w1b">BY</span></span> <span class="mask"><span class="w1b">DESIGN.</span></span></div>
+      </div><div class="vg"></div></div>
+
+      <!-- 2 · TRICK 01 · NO BOTTOM -->
+      <div id="s2" class="scene clip" data-start="9.8" data-duration="10.15" data-track-index="0"><div class="cam" id="c2">
+        <svg id="s2svg" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
+        <div class="abs ctr kick" id="k2" style="top:206px">TRICK 01</div>
+        <div class="abs ctr H" style="top:268px;font-size:128px"><span class="mask"><span class="w2">NO</span></span> <span class="mask"><span class="w2 gold">BOTTOM.</span></span></div>
+        <div class="abs ctr H" id="stop2" style="top:1600px;font-size:66px">NOTHING SAYS <span class="gold">STOP.</span></div>
+      </div><div class="vg"></div></div>
+
+      <!-- 3 · TRICK 02 · THE MAYBE -->
+      <div id="s3" class="scene clip" data-start="19.95" data-duration="10.25" data-track-index="0"><div class="cam" id="c3">
+        <svg id="s3svg" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
+        <div class="abs ctr kick" id="k3" style="top:206px">TRICK 02</div>
+        <div class="abs ctr H" style="top:268px;font-size:128px"><span class="mask"><span class="w3">THE</span></span> <span class="mask"><span class="w3 gold">MAYBE.</span></span></div>
+        <div class="abs ctr MB" id="bba" style="top:1290px;font-size:36px;letter-spacing:0.12em"><span>BORING</span> <span class="dim">·</span> <span>BORING</span> <span class="dim">·</span> <span class="gold">AMAZING</span></div>
+        <div class="abs ctr H" id="pull" style="top:1450px;font-size:66px">SO YOU PULL <span class="gold">AGAIN.</span></div>
+      </div><div class="vg"></div></div>
+
+      <!-- 4 · TRICK 03 · AUTOPLAY -->
+      <div id="s4" class="scene clip" data-start="30.2" data-duration="8.1" data-track-index="0"><div class="cam" id="c4">
+        <svg id="s4svg" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
+        <div class="abs ctr kick" id="k4" style="top:206px">TRICK 03</div>
+        <div class="abs ctr H" style="top:268px;font-size:128px"><span class="mask"><span class="w4 gold">AUTOPLAY.</span></span></div>
+        <div id="vstack" class="abs" style="inset:0;clip-path:inset(500px 0 300px 0)"></div>
+        <svg id="s4top" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
+        <div class="abs ctr M" id="watched" style="top:1490px;font-size:30px;letter-spacing:0.2em;color:#8a8178">VIDEOS WATCHED <b id="wn" style="color:#ffc428;font-weight:800">01</b></div>
+        <div class="abs ctr H" id="nothing" style="top:1556px;font-size:62px">DO NOTHING = <span class="gold">WATCH MORE.</span></div>
+      </div><div class="vg"></div></div>
+
+      <!-- 5 · THE FIX -->
+      <div id="s5" class="scene clip" data-start="38.3" data-duration="8.2" data-track-index="0"><div class="cam" id="c5">
+        <svg id="s5svg" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
+        <div class="abs ctr H" style="top:244px;font-size:112px"><span class="mask"><span class="w5">PUT</span></span> <span class="mask"><span class="w5">THE</span></span></div>
+        <div class="abs ctr H" style="top:352px;font-size:112px"><span class="mask"><span class="w5 gold">BOTTOM</span></span> <span class="mask"><span class="w5">BACK.</span></span></div>
+        <div class="abs" id="floor" style="left:110px;top:520px;width:860px;height:12px;background:#ffc428;transform-origin:50% 50%"></div>
+        <div class="fix" id="f1" style="top:640px"><div class="n">1</div><div class="t">PHONE OUT OF THE BEDROOM.</div><svg id="i1" width="180" height="196" viewBox="0 0 180 196"></svg></div>
+        <div class="fix" id="f2" style="top:870px"><div class="n">2</div><div class="t">SET A STOP TIME <span class="gold">BEFORE</span> YOU OPEN IT.</div><svg id="i2" width="180" height="196" viewBox="0 0 180 196"></svg></div>
+        <div class="fix" id="f3" style="top:1100px"><div class="n">3</div><div class="t">AUTOPLAY: <span id="offw" class="gold">ON</span></div><svg id="i3" width="180" height="196" viewBox="0 0 180 196"></svg></div>
+      </div><div class="vg"></div></div>
+
+      <!-- 6 · PAYOFF -->
+      <div id="s6" class="scene clip" data-start="46.5" data-duration="3.45" data-track-index="0"><div class="cam" id="c6">
+        <svg id="s6svg" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
+        <div class="abs ctr M dim" id="p6a" style="top:470px;font-size:34px;letter-spacing:0.3em">YOU DON'T NEED MORE</div>
+        <div class="abs ctr H" id="wp" style="top:528px;font-size:150px">WILLPOWER.</div>
+        <div class="abs" id="strike6" style="left:110px;top:590px;width:860px;height:16px;background:#ffc428;transform-origin:0 50%"></div>
+        <div class="abs ctr M" id="p6b" style="top:880px;font-size:34px;letter-spacing:0.3em;color:#f2ede4">YOU NEED</div>
+        <div class="abs ctr H gold" id="ft" style="top:1010px;font-size:170px">FEWER TRAPS.</div>
+      </div><div class="vg"></div></div>
+
+      <!-- 7 · CTA -->
+      <div id="s7" class="scene clip" data-start="49.95" data-duration="4.05" data-track-index="0"><div class="cam" id="c7">
+        <svg id="s7svg" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
+        <div class="abs ctr H" id="close" style="top:236px;font-size:120px">NOW CLOSE<br />THE APP.</div>
+        <div id="phone7" class="abs" style="left:340px;top:640px;width:400px;height:780px">
+          <div class="abs" id="scr7" style="inset:12px;border-radius:48px;overflow:hidden;background:radial-gradient(120% 70% at 50% 18%, #2a3350 0%, #121521 55%, #07080c 100%);transform-origin:50% 50%">
+            <div class="abs ctr H" style="width:376px;top:120px;font-size:140px;color:#e9ecf8;letter-spacing:-0.02em">2:47</div>
+          </div>
+        </div>
+        <div class="abs" id="follow" style="left:330px;top:1490px;width:420px;height:110px;border-radius:55px;background:#f2ede4;color:#0a0908;
+          font:400 46px/110px 'Archivo Black',sans-serif;text-align:center;letter-spacing:-0.01em"><span id="fol">+ FOLLOW</span></div>
+        <div class="abs ctr M dim" id="after" style="top:1630px;font-size:28px;letter-spacing:0.3em">RIGHT AFTER YOU FOLLOW</div>
+      </div><div class="vg"></div></div>
+
+      <canvas id="grain" width="604" height="1024"></canvas>
+      <audio id="snd" src="assets/audio/mix.wav" data-start="0" data-duration="54" data-track-index="10" data-volume="1"></audio>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__hf = window.__hf || {};
+      window.__hf.buildReady = window.__hf.buildReady || {};
+      window.__hf.buildReady["fonts"] = Promise.all(
+        ["400 40px 'Archivo Black'", "500 20px 'JetBrains Mono'", "800 40px 'JetBrains Mono'", "italic 500 30px 'EB Garamond'"].map((f) => document.fonts.load(f, "AZ09$×·“”∞"))
+      );
+      const NS = "http://www.w3.org/2000/svg";
+      const S = (tag, a, p) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); p && p.appendChild(e); return e; };
+      const T = (txt, a, p) => { const e = S("text", a, p); e.textContent = txt; return e; };
+      const D = (cls, css, html, p) => { const e = document.createElement("div"); if (cls) e.className = cls; e.style.cssText = css; if (html != null) e.innerHTML = html; p && p.appendChild(e); return e; };
+      const $ = (q) => document.querySelector(q), $$ = (q) => [...document.querySelectorAll(q)];
+      const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+      const pad = (n, w = 2) => String(Math.floor(n)).padStart(w, "0");
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "expo.out" } });
+      const drawIn = (els, at, dur, ease = "power3.inOut", st = 0) => {
+        els = [].concat(els); els.forEach((e) => { const L = e.getTotalLength(); e.style.strokeDasharray = L; e.style.strokeDashoffset = L; });
+        tl.to(els, { strokeDashoffset: 0, duration: dur, ease, stagger: st }, at);
+      };
+      const backdrop = (svg, o, tone = "#191614") => {
+        const g = S("g", {}, svg);
+        for (let x = 60; x <= 1020; x += 60) S("line", { x1: x, y1: 0, x2: x, y2: 1920, stroke: x % 240 === 60 ? "#221e1b" : tone, "stroke-width": 1 }, g);
+        for (let y = 0; y <= 1920; y += 60) S("line", { x1: 0, y1: y, x2: 1080, y2: y, stroke: y % 240 === 0 ? "#221e1b" : tone, "stroke-width": 1 }, g);
+        [[96, 140], [984, 140], [96, 1700], [984, 1700]].forEach(([x, y]) => {
+          const m = S("g", { transform: `translate(${x} ${y})`, stroke: "#4a423d", "stroke-width": 2 }, svg);
+          S("line", { x1: -18, y1: 0, x2: 18, y2: 0 }, m); S("line", { x1: 0, y1: -18, x2: 0, y2: 18 }, m);
+        });
+        tl.fromTo(g, { opacity: 0 }, { opacity: 0.9, duration: 0.4, ease: "power2.out" }, o);
+      };
+      const push = (cam, o, dur, from = 1.06) => tl.fromTo(cam, { scale: from }, { scale: 1, duration: dur, ease: "power2.out" }, o);
+      const rise = (sel, at, st = 0.08, dur = 0.6) => tl.fromTo(sel, { yPercent: 110 }, { yPercent: 0, duration: dur, stagger: st, ease: "expo.out" }, at);
+      const pop = (sel, at, dur = 0.45) => tl.fromTo(sel, { opacity: 0, scale: 1.1 }, { opacity: 1, scale: 1, duration: dur, ease: "expo.out" }, at);
+      const fadeUp = (sel, at, dur = 0.45) => tl.fromTo(sel, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: dur, ease: "expo.out" }, at);
+
+      // ========================= 0 · HOOK (0 – 4.4) =========================
+      {
+        const o = 0, svg = $("#s0svg");
+        backdrop(svg, o, "#141518"); push("#c0", o, 4.4);
+        const defs = S("defs", {}, svg), rg = S("radialGradient", { id: "pg" }, defs);
+        S("stop", { offset: 0, "stop-color": "#6d84d8", "stop-opacity": 0.32 }, rg); S("stop", { offset: 1, "stop-color": "#6d84d8", "stop-opacity": 0 }, rg);
+        const glow = S("ellipse", { cx: 540, cy: 1010, rx: 420, ry: 640, fill: "url(#pg)" }, svg);
+        const body = S("rect", { x: 290, y: 520, width: 500, height: 980, rx: 72, fill: "#0d0e12", stroke: "#3a3d48", "stroke-width": 3 }, svg);
+        S("rect", { x: 470, y: 548, width: 140, height: 34, rx: 17, fill: "#000" }, svg);
+        $("#s0svg").after($("#phone"));
+        tl.fromTo(glow, { opacity: 0 }, { opacity: 1, duration: 0.6 }, o + 0.2);
+        tl.fromTo([body, "#phone"], { y: 140, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7 }, o);
+        tl.fromTo("#t0a", { opacity: 0 }, { opacity: 1, duration: 0.3 }, o);
+        rise(".w0", o + 0.05, 0.12);
+        const N = [["#e8504a", "SCREEN TIME", "3h 12m today"], ["#ffc428", "ALARM", "7:00 AM · in 4h 13m"], ["#7f8cff", "FOR YOU", "12 new videos"],
+          ["#9a9aa6", "BATTERY", "Low battery · 7%"], ["#e8504a", "SCREEN TIME", "You've been scrolling 3h"]];
+        const host = $("#cards"), cards = N.map(([c, a, b]) => D("card", "top:1000px;opacity:0", `<div class="ic" style="background:${c}"></div><div><b>${a}</b><s>${b}</s></div>`, host));
+        cards.forEach((cd, k) => {
+          const at = o + 0.35 + k * 0.24;
+          tl.fromTo(cd, { y: -120, opacity: 0, scale: 0.92 }, { y: 0, opacity: 1, scale: 1, duration: 0.42 }, at);
+          for (let j = 0; j < k; j++) tl.to(cards[j], { y: (k - j) * 116, scale: 1 - (k - j) * 0.03, opacity: Math.max(0.25, 1 - (k - j) * 0.2), duration: 0.42 }, at);
+        });
+        const bt = { v: 31 };
+        tl.to(bt, { v: 7, duration: 1.7, ease: "power1.in", onUpdate() { $("#bat").textContent = Math.round(bt.v); $("#batF").style.width = bt.v + "%"; } }, o + 0.3);
+        tl.to("#scr", { keyframes: [{ opacity: 0.55 }, { opacity: 1 }, { opacity: 0.7 }, { opacity: 1 }], duration: 0.22, ease: "none" }, o + 2.02);
+        pop("#ago", o + 2.13);
+        tl.to([body, "#phone", "#cards", glow], { opacity: 0.5, duration: 0.6, ease: "power2.inOut" }, o + 2.3);
+        tl.to("#c0", { scale: 0.9, opacity: 0, duration: 0.35, ease: "power3.in" }, o + 4.05);
+      }
+
+      // ========================= 1 · NOT LAZY. BY DESIGN. (4.4 – 9.8) =========================
+      {
+        const o = 4.4, svg = $("#s1svg");
+        backdrop(svg, o); push("#c1", o, 5.4, 1.05);
+        rise(".w1", 4.56, 0.12);
+        tl.fromTo("#strike", { scaleX: 0 }, { scaleX: 1, duration: 0.35, ease: "power3.out" }, 5.78);
+        tl.to("#lazy", { opacity: 0.35, duration: 0.3 }, 5.85);
+        rise(".w1b", 7.1, 0.1, 0.65);
+        // the phone as an engineering drawing: outline, a feed that never ends, dimension line to infinity
+        const g = S("g", {}, svg), X0 = 360, Y0 = 640, W = 360, H = 760;
+        const outl = S("rect", { x: X0, y: Y0, width: W, height: H, rx: 54, fill: "none", stroke: "#c9c0b4", "stroke-width": 2.4 }, g);
+        drawIn(outl, o + 0.05, 0.8, "power2.inOut");
+        const cp = S("clipPath", { id: "feedclip" }, S("defs", {}, svg)); S("rect", { x: X0 + 16, y: Y0 + 60, width: W - 32, height: H - 90, rx: 30 }, cp);
+        const feed = S("g", { "clip-path": "url(#feedclip)" }, g), rows = S("g", {}, feed);
+        for (let i = 0; i < 26; i++) {
+          const y = Y0 + 70 + i * 132;
+          S("rect", { x: X0 + 30, y, width: W - 60, height: 116, rx: 16, fill: "none", stroke: "#4a423d", "stroke-width": 2 }, rows);
+          S("rect", { x: X0 + 44, y: y + 14, width: 88, height: 88, rx: 10, fill: hash(i) > 0.7 ? "#3a2f1a" : "#221e1b" }, rows);
+          S("rect", { x: X0 + 148, y: y + 26, width: 150 + hash(i + 9) * 40, height: 14, rx: 7, fill: "#3a3330" }, rows);
+          S("rect", { x: X0 + 148, y: y + 56, width: 90 + hash(i + 3) * 60, height: 12, rx: 6, fill: "#2a2422" }, rows);
+        }
+        tl.fromTo(rows, { y: 0 }, { y: -132 * 14, duration: 5.4, ease: "none" }, o);
+        tl.fromTo(feed, { opacity: 0 }, { opacity: 1, duration: 0.4 }, o + 0.5);
+        // dimension line down the right edge, running off the bottom of the frame
+        const dim = S("g", { stroke: "#ffc428", "stroke-width": 2, fill: "none" }, svg);
+        const dl = S("line", { x1: 790, y1: Y0, x2: 790, y2: 1920 }, dim);
+        S("line", { x1: 772, y1: Y0, x2: 808, y2: Y0 }, dim);
+        drawIn(dl, 7.3, 0.9, "power2.in");
+        const inf = T("∞", { x: 812, y: 1060, class: "H", fill: "#ffc428", "font-size": 92 }, svg);
+        const il = T("FEED", { x: 816, y: 1104, class: "M", fill: "#ffc428", "font-size": 28 }, svg);
+        const il2 = T("LENGTH", { x: 816, y: 1138, class: "M", fill: "#ffc428", "font-size": 28 }, svg);
+        tl.fromTo([inf, il, il2], { opacity: 0 }, { opacity: 1, duration: 0.3, stagger: 0.08 }, 7.7);
+        const endl = T("END: NOT FOUND", { x: 540, y: 1480, class: "M", fill: "#8a8178", "font-size": 34, "text-anchor": "middle" }, svg);
+        tl.fromTo(endl, { opacity: 0 }, { opacity: 1, duration: 0.05, ease: "none" }, 8.4);
+        tl.to(endl, { keyframes: [{ opacity: 0.2 }, { opacity: 1 }, { opacity: 0.2 }, { opacity: 1 }], duration: 0.9, ease: "none" }, 8.5);
+        // callouts that preview the three tricks
+        [["01 · NO BOTTOM", 360, 760, 70, 720], ["02 · THE MAYBE", 360, 1000, 70, 960], ["03 · AUTOPLAY", 360, 1240, 70, 1200]].forEach(([txt, ax, ay, lx, ly], k) => {
+          const cg = S("g", {}, svg), at = 7.55 + k * 0.22;
+          const ln = S("path", { d: `M${ax} ${ay} L${ax - 60} ${ly} L${lx} ${ly}`, fill: "none", stroke: "#8a8178", "stroke-width": 2 }, cg);
+          S("circle", { cx: ax, cy: ay, r: 6, fill: "#ffc428" }, cg);
+          const tx = T(txt, { x: lx, y: ly - 14, class: "M", fill: "#d9d2c7", "font-size": 30 }, cg);
+          drawIn(ln, at, 0.35, "power2.out");
+          tl.fromTo(tx, { opacity: 0 }, { opacity: 1, duration: 0.2 }, at + 0.25);
+          tl.fromTo(cg, { opacity: 0 }, { opacity: 1, duration: 0.05 }, at);
+        });
+        tl.to("#c1", { scale: 1.12, opacity: 0, duration: 0.3, ease: "power3.in" }, 9.5);
+      }
+
+      // ========================= 2 · TRICK 01 · NO BOTTOM (9.8 – 19.95) =========================
+      {
+        const o = 9.8, svg = $("#s2svg");
+        backdrop(svg, o); push("#c2", o, 10.15, 1.04);
+        fadeUp("#k2", 9.94);
+        rise(".w2", 11.17, 0.12);
+        // three columns: a book, a show, a feed. Each has a rail and a marker that travels down it.
+        const cols = [{ x: 220, name: "BOOK", end: "LAST PAGE", at: 12.57, stop: 13.7 }, { x: 540, name: "SHOW", end: "CREDITS", at: 14.3, stop: 15.2 }, { x: 860, name: "FEED", end: null, at: 15.89 }];
+        const Y0 = 700, Y1 = 1360;
+        cols.forEach((c, k) => {
+          const g = S("g", {}, svg);
+          const nm = T(c.name, { x: c.x, y: 600, class: "MB", fill: "#f2ede4", "font-size": 38, "text-anchor": "middle" }, g);
+          // icon
+          const ic = S("g", { stroke: "#c9c0b4", "stroke-width": 3, fill: "none" }, g);
+          if (k === 0) { S("path", { d: `M${c.x - 50} 470 L${c.x} 486 L${c.x + 50} 470 L${c.x + 50} 540 L${c.x} 556 L${c.x - 50} 540 Z M${c.x} 486 L${c.x} 556` }, ic); }
+          if (k === 1) { S("rect", { x: c.x - 56, y: 470, width: 112, height: 74, rx: 8 }, ic); S("path", { d: `M${c.x - 12} 490 L${c.x + 18} 507 L${c.x - 12} 524 Z`, fill: "#c9c0b4" }, ic); }
+          if (k === 2) { S("rect", { x: c.x - 34, y: 456, width: 68, height: 110, rx: 12 }, ic); for (let j = 0; j < 3; j++) S("line", { x1: c.x - 20, y1: 480 + j * 24, x2: c.x + 20, y2: 480 + j * 24 }, ic); }
+          const rail = S("line", { x1: c.x, y1: Y0, x2: c.x, y2: k === 2 ? 1920 : Y1, stroke: "#3a3330", "stroke-width": 8, "stroke-linecap": "round" }, g);
+          if (k === 2) rail.setAttribute("stroke-dasharray", "26 18");
+          for (let j = 0; j <= 10; j++) S("line", { x1: c.x - 22, y1: Y0 + j * 66, x2: c.x - 12, y2: Y0 + j * 66, stroke: "#4a423d", "stroke-width": 2 }, g);
+          const fill = S("line", { x1: c.x, y1: Y0, x2: c.x, y2: Y0, stroke: k === 2 ? "#8a8178" : "#ffc428", "stroke-width": 8, "stroke-linecap": "round" }, g);
+          const dot = S("circle", { cx: c.x, cy: Y0, r: 16, fill: k === 2 ? "#c9c0b4" : "#ffc428" }, g);
+          tl.fromTo(g, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.45 }, c.at);
+          if (k < 2) {
+            const cap = S("rect", { x: c.x - 70, y: Y1 + 18, width: 140, height: 12, rx: 6, fill: "#ffc428" }, g);
+            const cl = T(c.end, { x: c.x, y: Y1 + 74, class: "MB", fill: "#ffc428", "font-size": 26, "text-anchor": "middle" }, g);
+            tl.to(dot, { attr: { cy: Y1 }, duration: c.stop - c.at - 0.1, ease: "power2.inOut" }, c.at + 0.1);
+            tl.to(fill, { attr: { y2: Y1 }, duration: c.stop - c.at - 0.1, ease: "power2.inOut" }, c.at + 0.1);
+            tl.fromTo(cap, { scaleX: 0, svgOrigin: `${c.x} ${Y1 + 24}` }, { scaleX: 1, duration: 0.3, ease: "back.out(3)" }, c.stop);
+            tl.fromTo(cl, { opacity: 0 }, { opacity: 1, duration: 0.2 }, c.stop + 0.05);
+            const ring = S("circle", { cx: c.x, cy: Y1, r: 16, fill: "none", stroke: "#ffc428", "stroke-width": 3, opacity: 0 }, g);
+            tl.fromTo(ring, { attr: { r: 16 }, opacity: 1 }, { attr: { r: 90 }, opacity: 0, duration: 0.7, immediateRender: false }, c.stop);
+            // "nothing ever tells you to stop": the two with an end light up STOP
+            const st = T("STOP ✓", { x: c.x, y: Y1 + 118, class: "MB", fill: "#f2ede4", "font-size": 24, "text-anchor": "middle" }, g);
+            tl.fromTo(st, { opacity: 0 }, { opacity: 1, duration: 0.2 }, 17.6 + k * 0.12);
+          } else {
+            // the feed: the marker runs past the bottom of the frame and the rail keeps scrolling
+            tl.to(dot, { attr: { cy: 1700 }, duration: 3.9, ease: "power1.in" }, c.at + 0.1);
+            tl.to(fill, { attr: { y2: 1700 }, duration: 3.9, ease: "power1.in" }, c.at + 0.1);
+            tl.fromTo(rail, { strokeDashoffset: 0 }, { strokeDashoffset: -440, duration: 4.0, ease: "none" }, c.at);
+            const inf = T("∞", { x: c.x + 46, y: 1000, class: "H", fill: "#8a8178", "font-size": 70 }, g);
+            tl.fromTo(inf, { opacity: 0 }, { opacity: 1, duration: 0.3 }, 16.95);
+            const st = T("STOP —", { x: c.x, y: Y1 + 118, class: "MB", fill: "#5a524c", "font-size": 24, "text-anchor": "middle" }, g);
+            tl.fromTo(st, { opacity: 0 }, { opacity: 1, duration: 0.2 }, 17.84);
+            tl.to(st, { keyframes: [{ opacity: 0.2 }, { opacity: 1 }, { opacity: 0.2 }, { opacity: 1 }], duration: 0.8, ease: "none" }, 18.1);
+          }
+        });
+        pop("#stop2", 17.44);
+        tl.to("#c2", { x: -1080, duration: 0.3, ease: "power3.in" }, 19.65);
+      }
+
+      // ========================= 3 · TRICK 02 · THE MAYBE (19.95 – 30.2) =========================
+      {
+        const o = 19.95, svg = $("#s3svg");
+        backdrop(svg, o); push("#c3", o, 10.25, 1.04);
+        tl.fromTo("#c3", { x: 1080 }, { x: 0, duration: 0.4, ease: "expo.out" }, o);
+        fadeUp("#k3", 20.11);
+        rise(".w3", 21.18, 0.12);
+        // a three-reel machine; each window shows one video card
+        const MX = 120, MY = 640, MW = 840, MH = 560, RW = 236, RH = 420, cellH = 440;
+        const m = S("g", {}, svg);
+        S("rect", { x: MX, y: MY, width: MW, height: MH, rx: 40, fill: "#151311", stroke: "#4a423d", "stroke-width": 3 }, m);
+        S("rect", { x: MX + 14, y: MY + 14, width: MW - 28, height: MH - 28, rx: 30, fill: "none", stroke: "#2c2724", "stroke-width": 2 }, m);
+        // lever
+        const lever = S("g", {}, svg);
+        S("rect", { x: MX + MW + 6, y: MY + 200, width: 26, height: 160, rx: 10, fill: "#2c2724" }, lever);
+        const arm = S("g", {}, lever);
+        S("line", { x1: MX + MW + 19, y1: MY + 280, x2: MX + MW + 19, y2: MY + 60, stroke: "#8a8178", "stroke-width": 10, "stroke-linecap": "round" }, arm);
+        S("circle", { cx: MX + MW + 19, cy: MY + 50, r: 28, fill: "#ffc428" }, arm);
+        tl.fromTo([m, lever], { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.5 }, 20.3);
+        const pullLever = (at) => tl.fromTo(arm, { scaleY: 1, svgOrigin: `${MX + MW + 19} ${MY + 280}` }, { scaleY: -0.6, duration: 0.18, ease: "power3.in", yoyo: true, repeat: 1, immediateRender: false }, at);
+        pullLever(21.0);
+        const defs = S("defs", {}, svg);
+        const kinds = { MEH: ["#2a2624", "#6b625b", "MEH"], OK: ["#2a2624", "#8a8178", "OK"], WOW: ["#3a2c0c", "#ffc428", "WOW"] };
+        const reels = [];
+        for (let r = 0; r < 3; r++) {
+          const rx = MX + 36 + r * (RW + 16), ry = MY + 70;
+          const cp = S("clipPath", { id: "rc" + r }, defs); S("rect", { x: rx, y: ry, width: RW, height: RH, rx: 22 }, cp);
+          const win = S("g", { "clip-path": `url(#rc${r})` }, svg);
+          S("rect", { x: rx, y: ry, width: RW, height: RH, fill: "#0e0c0b" }, win);
+          const strip = S("g", {}, win);
+          const n = 40;
+          for (let i = 0; i < n; i++) {
+            const k = i === 30 ? (r === 2 ? "WOW" : "MEH") : i === 38 ? (r === 1 ? "WOW" : "OK") : hash(i * 3 + r) > 0.8 ? "WOW" : hash(i + r * 7) > 0.5 ? "OK" : "MEH";
+            const [bg, fg, lab] = kinds[k], y = ry + 10 + i * cellH;
+            S("rect", { x: rx + 14, y, width: RW - 28, height: RH - 20, rx: 18, fill: bg, stroke: fg, "stroke-width": k === "WOW" ? 4 : 2 }, strip);
+            S("path", { d: `M${rx + RW / 2 - 22} ${y + 120} L${rx + RW / 2 + 30} ${y + 150} L${rx + RW / 2 - 22} ${y + 180} Z`, fill: fg }, strip);
+            T(lab, { x: rx + RW / 2, y: y + 300, class: "H", fill: fg, "font-size": 64, "text-anchor": "middle" }, strip);
+          }
+          // a dark gradient at the window edges sells the drum curve
+          const lg = S("linearGradient", { id: "rg" + r, x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+          [[0, 0.85], [0.22, 0], [0.78, 0], [1, 0.85]].forEach(([of, op]) => S("stop", { offset: of, "stop-color": "#000", "stop-opacity": op }, lg));
+          S("rect", { x: rx, y: ry, width: RW, height: RH, fill: `url(#rg${r})` }, win);
+          S("rect", { x: rx, y: ry, width: RW, height: RH, rx: 22, fill: "none", stroke: "#3a3330", "stroke-width": 3 }, svg);
+          reels.push({ strip, rx, ry });
+        }
+        const stops = [23.8, 24.61, 25.95];
+        reels.forEach((rl, r) => {
+          // spin (blur-fast, eased into each word), land on card 30, then spin again on "that maybe…"
+          tl.fromTo(rl.strip, { y: -cellH * 2 }, { y: -cellH * 30, duration: stops[r] - 21.05, ease: "back.out(0.9)" }, 21.05);
+          tl.to(rl.strip, { y: -cellH * 38, duration: 30.2 - 27.1 - r * 0.12, ease: "power2.inOut" }, 27.1 + r * 0.12);
+        });
+        $$("#bba span").forEach((e) => (e.style.opacity = 0));
+        const bb = $$("#bba span");
+        tl.to(bb[0], { opacity: 1, duration: 0.15 }, 23.8); tl.to(bb[1], { opacity: 1, duration: 0.15 }, 24.4);
+        tl.to(bb[2], { opacity: 1, duration: 0.15 }, 24.61); tl.to(bb[3], { opacity: 1, duration: 0.15 }, 25.6); tl.to(bb[4], { opacity: 1, duration: 0.15 }, 25.95);
+        // the win: burst of rays from the third window, a hit of shake
+        const cxw = reels[2].rx + RW / 2, cyw = reels[2].ry + RH / 2, rays = S("g", { opacity: 0 }, svg);
+        for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2; S("line", { x1: cxw + Math.cos(a) * 150, y1: cyw + Math.sin(a) * 150, x2: cxw + Math.cos(a) * 270, y2: cyw + Math.sin(a) * 270, stroke: "#ffc428", "stroke-width": 4, "stroke-linecap": "round" }, rays); }
+        tl.fromTo(rays, { opacity: 1, scale: 0.6, svgOrigin: `${cxw} ${cyw}` }, { opacity: 0, scale: 1.4, duration: 0.8, ease: "expo.out", immediateRender: false }, 25.95);
+        tl.to("#c3", { keyframes: [{ x: -12, y: 6 }, { x: 9, y: -5 }, { x: -4, y: 3 }, { x: 0, y: 0 }], duration: 0.26, ease: "none" }, 25.95);
+        pop("#pull", 27.07);
+        pullLever(27.0); pullLever(28.4);
+        tl.to("#c3", { y: -1920, duration: 0.3, ease: "power3.in" }, 29.9);
+      }
+
+      // ========================= 4 · TRICK 03 · AUTOPLAY (30.2 – 38.3) =========================
+      {
+        const o = 30.2, svg = $("#s4svg");
+        backdrop(svg, o); push("#c4", o, 8.1, 1.04);
+        tl.fromTo("#c4", { y: 1920 }, { y: 0, duration: 0.4, ease: "expo.out" }, o);
+        fadeUp("#k4", 30.59);
+        rise(".w4", 31.63, 0);
+        // a stack of video cards; each one is replaced by the next without anyone choosing
+        const host = $("#vstack"), hue = ["#2b2f45", "#3a2c22", "#203a34", "#3a2236", "#2c3a20", "#22303a", "#3a3422", "#2a2240"];
+        const vcs = hue.map((h, i) => D("vc", `left:330px;top:620px;background:linear-gradient(160deg, ${h}, #0d0c10 75%);opacity:${i ? 0 : 1}`,
+          `<div style="position:absolute;left:28px;bottom:60px;width:220px;height:16px;border-radius:8px;background:rgba(255,255,255,0.18)"></div>
+           <div style="position:absolute;left:28px;bottom:94px;width:300px;height:22px;border-radius:11px;background:rgba(255,255,255,0.28)"></div>
+           <div style="position:absolute;left:0;right:0;bottom:0;height:8px;background:rgba(255,255,255,0.12)"><div class="pb" style="height:100%;width:100%;background:#ffc428;transform-origin:0 50%;transform:scaleX(0)"></div></div>
+           <div style="position:absolute;right:26px;top:26px;font:800 22px 'JetBrains Mono',monospace;color:rgba(255,255,255,0.5)">${pad(i + 1)}</div>`, host));
+        tl.fromTo(vcs[0], { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5 }, 30.6);
+        tl.to(vcs[0].querySelector(".pb"), { scaleX: 1, duration: 2.8, ease: "none" }, 30.65);
+        // "UP NEXT" countdown over the first card: a ring drains, CANCEL is never pressed
+        const top4 = $("#s4top"), cg = S("g", { opacity: 0 }, top4), RX = 540, RY = 900;
+        S("rect", { x: 330, y: 620, width: 420, height: 640, rx: 34, fill: "rgba(0,0,0,0.55)" }, cg);
+        T("UP NEXT", { x: RX, y: RY - 130, class: "MB", fill: "#f2ede4", "font-size": 28, "text-anchor": "middle", "letter-spacing": "0.2em" }, cg);
+        S("circle", { cx: RX, cy: RY, r: 80, fill: "none", stroke: "#3a3330", "stroke-width": 10 }, cg);
+        const ring = S("circle", { cx: RX, cy: RY, r: 80, fill: "none", stroke: "#ffc428", "stroke-width": 10, transform: `rotate(-90 ${RX} ${RY})`, "stroke-linecap": "round" }, cg);
+        const num = T("3", { x: RX, y: RY + 34, class: "H", fill: "#f2ede4", "font-size": 96, "text-anchor": "middle" }, cg);
+        const cn = S("rect", { x: RX - 90, y: RY + 140, width: 180, height: 60, rx: 30, fill: "none", stroke: "#8a8178", "stroke-width": 2 }, cg);
+        T("CANCEL", { x: RX, y: RY + 179, class: "M", fill: "#8a8178", "font-size": 22, "text-anchor": "middle" }, cg);
+        const L = 2 * Math.PI * 80; ring.style.strokeDasharray = L;
+        tl.fromTo(cg, { opacity: 0 }, { opacity: 1, duration: 0.25 }, 33.45);
+        tl.fromTo(ring, { strokeDashoffset: 0 }, { strokeDashoffset: L, duration: 1.8, ease: "none" }, 33.45);
+        tl.to({}, { duration: 1.8, onUpdate() { const t = tl.time() - 33.45; num.textContent = t < 0.6 ? "3" : t < 1.2 ? "2" : "1"; } }, 33.45);
+        // a cursor drifts toward CANCEL and hesitates
+        const cur = S("path", { d: "M0 0 L0 44 L12 33 L21 52 L29 48 L20 30 L36 30 Z", fill: "#f2ede4", stroke: "#0a0908", "stroke-width": 2 }, top4);
+        tl.fromTo(cur, { x: 800, y: 1300, opacity: 0 }, { keyframes: [{ x: 640, y: 1110, opacity: 1, duration: 0.8, ease: "power2.out" }, { x: 610, y: 1080, duration: 0.6, ease: "sine.inOut" }, { x: 650, y: 1120, duration: 0.4, ease: "sine.inOut" }] }, 33.6);
+        tl.to(cur, { opacity: 0, duration: 0.2 }, 35.3);
+        tl.to(cg, { opacity: 0, duration: 0.15 }, 35.25);
+        // the auto-advance, faster each time
+        const ts = [35.25, 35.95, 36.45, 36.85, 37.15, 37.4, 37.62];
+        ts.forEach((t, k) => {
+          const a = vcs[k], b = vcs[k + 1], d = Math.max(0.16, 0.34 - k * 0.03);
+          tl.to(a, { y: -700, opacity: 0, duration: d, ease: "power3.in" }, t);
+          tl.fromTo(b, { y: 700, opacity: 1 }, { y: 0, duration: d + 0.08, ease: "expo.out", immediateRender: false }, t + d * 0.6);
+          tl.fromTo(b.querySelector(".pb"), { scaleX: 0 }, { scaleX: 1, duration: 1.2, ease: "none" }, t + d);
+        });
+        tl.to({}, { duration: 8.1, onUpdate() { const t = tl.time(); let n = 1; ts.forEach((x) => { if (t >= x + 0.1) n++; }); $("#wn").textContent = pad(n); } }, o);
+        fadeUp("#watched", 35.4);
+        pop("#nothing", 35.83);
+        tl.to("#c4", { scale: 0.85, opacity: 0, duration: 0.3, ease: "power3.in" }, 38.0);
+      }
+
+      // ========================= 5 · THE FIX (38.3 – 46.5) =========================
+      {
+        const o = 38.3, svg = $("#s5svg");
+        backdrop(svg, o); push("#c5", o, 8.2, 1.04);
+        rise(".w5", 38.6, 0.09);
+        tl.fromTo("#floor", { scaleX: 0 }, { scaleX: 1, duration: 0.45, ease: "expo.inOut" }, 39.05);
+        tl.to("#c5", { keyframes: [{ y: 8 }, { y: -4 }, { y: 0 }], duration: 0.2, ease: "none" }, 39.45);
+        const ic = (id) => document.getElementById(id);
+        // icon 1: a phone leaving a bed
+        { const s = ic("i1"), g = S("g", { stroke: "#c9c0b4", "stroke-width": 3, fill: "none" }, s);
+          S("path", { d: "M30 130 L30 80 M30 112 L150 112 L150 130 M30 100 L60 100 Q66 88 80 88 L150 88 L150 112" }, g);
+          const ph = S("rect", { x: 70, y: 36, width: 30, height: 50, rx: 6, stroke: "#ffc428" }, g);
+          tl.fromTo(ph, { x: 0, opacity: 1 }, { x: 70, opacity: 0, duration: 0.6, ease: "power2.in" }, 40.6); }
+        // icon 2: a clock whose hand is set
+        { const s = ic("i2"), g = S("g", { stroke: "#c9c0b4", "stroke-width": 3, fill: "none" }, s);
+          S("circle", { cx: 90, cy: 98, r: 52 }, g);
+          for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; S("line", { x1: 90 + Math.cos(a) * 44, y1: 98 + Math.sin(a) * 44, x2: 90 + Math.cos(a) * 50, y2: 98 + Math.sin(a) * 50 }, g); }
+          const hand = S("line", { x1: 90, y1: 98, x2: 90, y2: 60, stroke: "#ffc428", "stroke-width": 4, "stroke-linecap": "round" }, g);
+          tl.fromTo(hand, { rotation: -120, svgOrigin: "90 98" }, { rotation: 90, duration: 1.0, ease: "back.out(1.6)" }, 42.3); }
+        // icon 3: the autoplay switch
+        let knob, track;
+        { const s = ic("i3");
+          track = S("rect", { x: 30, y: 70, width: 120, height: 56, rx: 28, fill: "#ffc428" }, s);
+          knob = S("circle", { cx: 122, cy: 98, r: 22, fill: "#0a0908" }, s); }
+        [["#f1", 40.16], ["#f2", 41.81], ["#f3", 44.86]].forEach(([id, t]) => {
+          tl.fromTo(id, { x: -80, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5 }, t);
+          tl.fromTo(`${id} .n`, { scale: 0 }, { scale: 1, duration: 0.4, ease: "back.out(3)" }, t + 0.08);
+        });
+        tl.to(knob, { attr: { cx: 58 }, duration: 0.22, ease: "power3.inOut" }, 45.66);
+        tl.to(track, { attr: { fill: "#3a3330" }, duration: 0.22 }, 45.66);
+        tl.to(knob, { attr: { fill: "#8a8178" }, duration: 0.22 }, 45.66);
+        tl.to({}, { duration: 8.2, onUpdate() { const off = tl.time() >= 45.7; const w = $("#offw"); w.textContent = off ? "OFF" : "ON"; w.style.color = off ? "#f2ede4" : "#ffc428"; } }, o);
+        tl.fromTo("#offw", { scale: 1 }, { scale: 1.25, duration: 0.1, yoyo: true, repeat: 1, ease: "power2.out", immediateRender: false }, 45.68);
+        tl.to("#c5", { opacity: 0, duration: 0.25, ease: "power2.in" }, 46.25);
+      }
+
+      // ========================= 6 · PAYOFF (46.5 – 49.95) =========================
+      {
+        const o = 46.5, svg = $("#s6svg");
+        backdrop(svg, o); push("#c6", o, 3.45, 1.05);
+        fadeUp("#p6a", 46.87); pop("#wp", 46.95);
+        tl.fromTo("#strike6", { scaleX: 0 }, { scaleX: 1, duration: 0.3, ease: "power3.out" }, 47.75);
+        tl.to("#wp", { opacity: 0.3, duration: 0.3 }, 47.8);
+        fadeUp("#p6b", 48.43);
+        // jaws closed around FEWER TRAPS spring open
+        const jaw = (y, flip) => {
+          let d = `M70 ${y}`;
+          for (let x = 70; x < 1010; x += 58) d += ` L${x + 29} ${y + (flip ? -42 : 42)} L${x + 58} ${y}`;
+          d += ` L1010 ${y + (flip ? 22 : -22)} L70 ${y + (flip ? 22 : -22)} Z`;
+          return S("path", { d, fill: "#3a2f20", stroke: "#ffc428", "stroke-width": 2 }, svg);
+        };
+        const jt = jaw(990, false), jb = jaw(1360, true);
+        tl.fromTo([jt, jb], { opacity: 0 }, { opacity: 1, duration: 0.1 }, 48.5);
+        tl.fromTo("#ft", { opacity: 0, scale: 1.3 }, { opacity: 1, scale: 1, duration: 0.35 }, 48.55);
+        tl.to(jt, { y: -90, opacity: 0, duration: 0.6, ease: "expo.out" }, 48.95);
+        tl.to(jb, { y: 170, opacity: 0, duration: 0.6, ease: "expo.out" }, 48.95);
+        tl.to("#c6", { opacity: 0, duration: 0.2 }, 49.75);
+      }
+
+      // ========================= 7 · CTA (49.95 – 54) =========================
+      {
+        const o = 49.95, svg = $("#s7svg");
+        backdrop(svg, o, "#141518"); push("#c7", o, 4.05, 1.04);
+        const body = S("rect", { x: 340, y: 640, width: 400, height: 780, rx: 60, fill: "#0d0e12", stroke: "#3a3d48", "stroke-width": 3 }, svg);
+        $("#s7svg").after($("#phone7"));
+        tl.fromTo([body, "#phone7"], { opacity: 0, y: 60 }, { opacity: 1, y: 0, duration: 0.45 }, o);
+        tl.fromTo("#close", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.4 }, 50.19);
+        // the screen switches off like an old CRT: collapse to a line, then a dot
+        tl.to("#scr7", { scaleY: 0.012, duration: 0.18, ease: "power3.in" }, 50.6);
+        tl.to("#scr7", { scaleX: 0.0, duration: 0.14, ease: "power3.in" }, 50.78);
+        tl.to("#scr7", { opacity: 0, duration: 0.05 }, 50.92);
+        fadeUp("#after", 51.69);
+        tl.fromTo("#follow", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(2.4)" }, 51.75);
+        const cur = S("path", { d: "M0 0 L0 44 L12 33 L21 52 L29 48 L20 30 L36 30 Z", fill: "#f2ede4", stroke: "#0a0908", "stroke-width": 2 }, svg);
+        tl.fromTo(cur, { x: 900, y: 1760, opacity: 0 }, { x: 560, y: 1560, opacity: 1, duration: 0.55, ease: "power3.out" }, 51.95);
+        tl.to(cur, { scale: 0.85, duration: 0.08, yoyo: true, repeat: 1, svgOrigin: "560 1560" }, 52.55);
+        tl.to("#follow", { scale: 0.94, duration: 0.08, yoyo: true, repeat: 1, ease: "power2.out" }, 52.55);
+        tl.to("#follow", { backgroundColor: "#ffc428", duration: 0.15 }, 52.6);
+        tl.to({}, { duration: 4.05, onUpdate() { $("#fol").textContent = tl.time() >= 52.62 ? "FOLLOWING ✓" : "+ FOLLOW"; } }, o);
+        const rr = S("circle", { cx: 540, cy: 1545, r: 60, fill: "none", stroke: "#ffc428", "stroke-width": 3, opacity: 0 }, svg);
+        tl.fromTo(rr, { attr: { r: 60 }, opacity: 0.9 }, { attr: { r: 320 }, opacity: 0, duration: 0.9, immediateRender: false }, 52.6);
+      }
+
+      const gc = document.getElementById("grain"), gx = gc.getContext("2d"), im = gx.createImageData(gc.width, gc.height);
+      let sd = 7;
+      for (let i = 0; i < im.data.length; i += 4) { sd = (sd * 1664525 + 1013904223) >>> 0; const v = sd >>> 24; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; }
+      gx.putImageData(im, 0, 0);
+      tl.to("#grain", { x: 48, y: -40, duration: 54, ease: "steps(648)" }, 0);
+      tl.set({}, {}, 54);
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>
