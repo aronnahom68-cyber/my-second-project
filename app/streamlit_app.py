@@ -49,7 +49,7 @@ ORDER = {"act": 0, "ready": 1, "hold": 2, "wait": 3}
 STATE = {"act": "Scheduled", "ready": "Get ready", "hold": "Holding", "wait": "Waiting"}
 PRESETS = {"$1": 1, "$100": 100, "$1K": 1000, "$10K": 10000, "$91K": 91000}
 VIEWS = ["Guide", "Stocks", "Forex", "Mine", "Ask"]
-SETTINGS = ("money_val", "slots", "mode", "lev", "frac", "refresh", "tz_name", "stocks")
+SETTINGS = ("money_val", "slots", "mode", "lev", "frac", "shorts", "refresh", "tz_name", "stocks")
 MARKETS = {"s1": {"EUR/USD": "EURUSD", "USD/JPY": "USDJPY"}, "s2": {"QQQ": "QQQ"},
            "s3": {"SPY": "US500", "EWJ": "JP225", "GLD": "XAUUSD"}, "s4": {"SPY": "US500", "DAX": "DE40"}}
 MARKETS_ORIG = {"s3": {"US500": "US500", "JP225": "JP225", "XAUUSD": "XAUUSD"}, "s4": {"US500": "US500", "DE40": "DE40"}}
@@ -264,7 +264,7 @@ def apply_settings(s):
         st.session_state.slots = [x for x in s["slots"] if x in S.SLOTS]
     if s.get("mode") in ("etf", "orig"):
         st.session_state.mode = s["mode"]
-    for k in ("lev", "frac"):
+    for k in ("lev", "frac", "shorts"):
         if isinstance(s.get(k), bool):
             st.session_state[k] = s[k]
     if s.get("refresh") in (5, 10, 15, 30, 60):
@@ -432,6 +432,23 @@ def api_key():
 
 # ------------------------------------------------------------------------------------------------ cards
 
+def is_short_entry(c):
+    return c.get("action") == "open" and c.get("side", 1) < 0
+
+
+def hide_shorts(fol):
+    """No selling unless you bought: short entries (sell first, buy back later) stay off the guide unless short
+    trades are switched on in Settings, or you already said you took that one."""
+    if st.session_state.get("shorts"):
+        fol["shorts"] = []
+        return fol
+    keep, off = [], []
+    for c in fol["cards"]:
+        (off if is_short_entry(c) and c.get("mem") != "bought" else keep).append(c)
+    fol["cards"], fol["shorts"] = keep, off
+    return fol
+
+
 def card_html(c, tz, now):
     is_due = due(c, now) and not done(c)
     state = {"bought": "Done", "skipped": "Skipped"}.get(c.get("mem")) or ("Do it now" if is_due else STATE[c["kind"]])
@@ -559,8 +576,8 @@ def actions(c, uid):
                       icon=":material/undo:")
         elif c["kind"] in ("act", "ready"):
             with st.container(horizontal=True, gap="small"):
-                bought_popover(c, uid, ("I sold it" if c.get("side", 1) < 0 else "I bought it") if c["kind"] == "act"
-                               else "Did you buy it?")
+                bought_popover(c, uid, ("I shorted it" if c.get("side", 1) < 0 else "I bought it")
+                               if c["kind"] == "act" else "Did you buy it?")
                 st.button("Skip", key=f"k-{uid}", on_click=cb_skip, args=(c["key"], c["headline"]),
                           icon=":material/close:")
     elif st_ in ("mine", "out") and act in ("hold", "close"):
@@ -986,7 +1003,7 @@ def mine_view(fol, guides, tz, now, cards):
             st.caption("The strategies hold these from earlier signals. They stay off the guide unless you own one.")
             for c in hidden:
                 x, y = st.columns([3, 1], vertical_alignment="center")
-                x.markdown(f"**{c['ticker']}** · {filter_name(c['slot'])} · {md_safe(c['headline'])}")
+                x.markdown(f"**{c['ticker']}** · {filter_name(c['slot'])} · the strategy holds it")
                 with y:
                     own_popover(c, uid_of(c, used))
     skipped = fol.get("skipped") or []
@@ -1190,7 +1207,7 @@ def ask_view(cards, fol, guides, slots, money, tz, now):
 # ------------------------------------------------------------------------------------------------ page
 
 for k, v in (("money_val", 91000.0), ("money_text", "$91,000"), ("slots", list(S.SLOTS)), ("mode", "etf"),
-             ("lev", False), ("frac", True), ("refresh", 15), ("tz_name", "Your device"), ("stocks", list(STOCKS)),
+             ("lev", False), ("frac", True), ("shorts", False), ("refresh", 15), ("tz_name", "Your device"), ("stocks", list(STOCKS)),
              ("view", "Guide"), ("mem", M.fresh()), ("mem_ready", False)):
     st.session_state.setdefault(k, v)
 st.session_state["_full_run"] = time.time()
@@ -1379,6 +1396,9 @@ with st.container(key="controls"):
             st.toggle("Allow borrowing (margin)", key="lev",
                       help="Off: no instruction ever uses more than the money you entered. On: the rules' full "
                            "sizes, often above 1x your money.")
+            st.toggle("Show short trades", key="shorts",
+                      help="Off: the guide only tells you to sell something you bought. On: it also shows short "
+                           "trades (sell first, buy back later, a bet on a fall). Many stock apps don't allow them.")
             st.select_slider("Price refresh", options=[5, 10, 15, 30, 60], key="refresh",
                              format_func=lambda s: f"{s} s")
             st.selectbox("Time zone", list(ZONES), key="tz_name")
@@ -1407,7 +1427,7 @@ else:
             guides = all_guides(slots, st.session_state.mode, money, st.session_state.lev, tz, st.session_state.frac)
         st.session_state.shown_once = True
         now = D.now_utc()
-        fol = M.follow(mem(), guides, slots, now)
+        fol = hide_shorts(M.follow(mem(), guides, slots, now))
         cards = sorted(fol["cards"], key=lambda c: priority(c, now))
         hero(cards, tz, now)
 
@@ -1438,6 +1458,10 @@ if view == "Guide":
         else:
             st.html(f'<div class="md md-keynote">Nothing from {esc(filter_name(pick))} right now.</div>')
         errors_and_notes(guides, slots if pick == "all" else [pick])
+        off = [c for c in fol.get("shorts") or [] if pick == "all" or c.get("slot") == pick]
+        if off:
+            st.caption(f"{len(off)} short trade{'s' if len(off) != 1 else ''} hidden (sell first, buy back later). "
+                       "The guide only says sell for things you bought. Settings → Show short trades to see them.")
 elif view in ("Stocks", "Forex"):
     fx = view == "Forex"
     group_slots = [s for s in slots if S.SLOTS[s]["group"] == ("forex" if fx else "stocks")]

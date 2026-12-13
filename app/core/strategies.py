@@ -27,15 +27,18 @@ import signals as sig  # noqa: E402  (the skill's scripts; data.py put them on t
 STRAT_DIR = os.path.join(D.APP, "rules")
 
 SLOTS = {
-    "s1": {"who": "Claude", "n": 1, "name": "Settlement-Day FX Timing", "file": "s1_settlement_fx.py", "short": "FX Timing",
-           "group": "forex",
+    "s1": {"who": "Claude", "n": 1, "name": "Settlement-Day FX Timing v2", "file": "s1_settlement_fx_v2.py",
+           "short": "FX Timing", "group": "forex",
            "rules": [
-               "Buy USD/JPY 09:30-09:55 Tokyo, then sell it short 09:55-10:30 Tokyo, only on Japanese settlement days "
+               "Buy USD/JPY 09:25-09:55 Tokyo, then sell it short 09:55-10:15 Tokyo, only on Japanese settlement days "
                "(the 5th, 10th, 15th, 20th, 25th, 30th, or the Friday before one on a weekend).",
-               "Sell EUR/USD short 09:00-13:00 London every weekday.",
-               "Stops 0.5% (yen) and 1.0% (euro) from the last price before entry. Out at the clock time.",
-               "A trade is taken only while its recent results after costs add up above zero (the safety switch)."],
+               "Sell EUR/USD short 09:30-13:00 London every weekday.",
+               "Stops 0.3% (yen) and 0.7% (euro) from the last price before entry. Out at the clock time.",
+               "A trade is taken only while its recent results after costs add up above zero (the safety switch).",
+               "Version 2: new times, tighter stops and equal sizes, from a search of 69,120 versions (picked on "
+               "2012-2020, tested on 2021-2026 with real bid/ask prices)."],
            "risks": ["The edge per trade is small: high broker costs can erase it.",
+                     "Full sizes are large (up to 15x the money with borrowing on), so swings are big.",
                      "Missed the entry time? Skip it: the rules never enter late.",
                      "A news spike can hit the stop."]},
     "s2": {"who": "Grok", "n": 2, "name": "Three-Average Trend", "file": "s2_three_average_trend.py", "short": "Trend",

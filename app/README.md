@@ -38,9 +38,10 @@ bottom of every page. Change `VERSION` in `legal.py` whenever either text change
   **Swing · Gemini** or **Breakout · ChatGPT** (the AIs that wrote each strategy in the contest).
 
   "Why" on each card opens the conditions behind it and what can go wrong. Buy and sell cards have
-  **I bought it** (or **I sold it** on a sell) and **Skip**; tap one so the guide knows what you did. Skipped cards
-  leave the guide (undo them in Mine). "Sell short" means you sell first and buy back later, so you don't need to
-  own it. Positions the strategies took before you started stay off the guide unless you say you own one (in Mine).
+  **I bought it** and **Skip**; tap one so the guide knows what you did. Skipped cards leave the guide (undo them in
+  Mine). The guide only tells you to sell something you bought: short trades ("Sell short": sell first, buy back
+  later) are hidden unless you switch on **Settings → Show short trades**; then their button says **I shorted it**.
+  Positions the strategies took before you started stay off the guide unless you say you own one (in Mine).
 - **Mine.** Your portfolio: its value (your money plus profit or loss), the total profit or loss, what's open now and what you sold. Then what you own, with your profit or loss, and what to do with each one: hold, sell, or buy back. It also
   shows what you closed, a log of everything you told it, and **Add a trade** for trades you made on your own.
 - **Find any stock.** At the top of Stocks and Forex, type a name or ticker (Apple, TSLA, Coca-Cola, bitcoin) to
@@ -82,11 +83,15 @@ Each question is billed to that key, usually a few cents.
 ## The four strategies
 
 The rule files in `rules/` are byte-for-byte copies of the contest strategies in
-`.claude/skills/trader/engine/strategies/`. The guide runs them bar by bar on the latest prices; an instruction
-appears only when a rule file would act. There is no other logic and no fifth strategy.
+`.claude/skills/trader/engine/strategies/`, except `s1_settlement_fx_v2.py` (below), which the guide uses for
+strategy 1. The guide runs them bar by bar on the latest prices; an instruction appears only when a rule file would
+act. There is no other logic and no fifth strategy.
 
-1. **Settlement-Day FX Timing**: USD/JPY around the Tokyo 09:55 fixing on settlement days, EUR/USD short in the
-   London morning, each only while its safety switch is on.
+1. **Settlement-Day FX Timing v2**: USD/JPY around the Tokyo 09:55 fixing on settlement days (buy 09:25-09:55, short
+   09:55-10:15), EUR/USD short 09:30-13:00 London, stops 0.3% / 0.7%, each only while its safety switch is on.
+   Version 2 is the contest file with new times, stops and sizes from a search of 69,120 versions, picked on
+   2012-2020 and tested once on 2021-2026 with real bid/ask prices. The contest file `s1_settlement_fx.py` is kept
+   unchanged.
 2. **Three-Average Trend**: QQQ, a third of the money for each of its 50-, 150- and 200-day averages the price is
    above.
 3. **Close-Location Swing**: S&P 500 and Japan bought after a weak close, gold after a strong close; out within

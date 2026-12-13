@@ -36,7 +36,9 @@ they did. It never trades.
 - **Money:** any amount from $1 (`10k`, `1m` work), presets, split equally across followed strategies. Fractional
   shares on by default. Forex in lots, or units below 0.01 lots.
 - **Guide view:** strategy filter pills (All / Forex · Claude / ...), "Coming up" list grouped by day, then cards.
-  Buttons: "I bought it" / "I sold it" (short entries say "Sell short", chip SHORT), "Skip", and "Did you buy it?"
+  Buttons: "I bought it", "Skip", and "Did you buy it?". Short entries ("Sell short", chip SHORT) are hidden unless
+  Settings → "Show short trades" is on (setting `shorts`, default off; `hide_shorts()`); their button is
+  "I shorted it". The person asked: no selling option unless they actually bought.
   on get-ready and waiting cards. Skipped cards and positions the rules took before the person joined are hidden
   (listed in Mine).
 - **Stocks / Forex views:** "Find any stock" search (Yahoo search via `data.search`), live tiles, chart, watch
@@ -62,7 +64,11 @@ they did. It never trades.
 - `app/core/legal.py`: SUMMARY, TERMS, PRIVACY, PARENT_SUMMARY, PARENT_TERMS, VERSION.
 - `app/core/look.py`: all CSS and the hero component's HTML/JS.
 - `app/core/data.py`: Yahoo and Dukascopy prices, `snapshot()`, `search()`.
-- `app/rules/`: byte-for-byte copies of the contest strategies. Do not edit.
+- `app/rules/`: byte-for-byte copies of the contest strategies. Do not edit. Exception: `s1_settlement_fx_v2.py`
+  (Claude v2, asked for by the person on Dec 13, 2026) is the contest file with new numbers only: yen buy 9:25-9:55,
+  yen short 9:55-10:15 at full weight, euro short 9:30-13:00 London, stops 0.3% / 0.7%, SIZE 1377 (15x / 13.2x /
+  6.6x), limit 20x. Strategy 1 in the app uses it; the contest copy stays. Checked on the judge: Nov 13 - Jul 26
+  x1.13, 2021 on max DD 16.6% (contest costs). Gemini, Grok and ChatGPT refinements found nothing better: unchanged.
 - `.claude/skills/trader/`: the trader skill (backtester, four strategies, `/trade` live desk, playbook).
 
 ## Quirks that cost time before
