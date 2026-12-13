@@ -1,0 +1,10 @@
+@font-face{font-family:'Archivo Black';font-style:normal;font-weight:400;font-display:block;src:url('assets/fonts/ArchivoBlack-400.woff2') format('woff2');}
+@font-face{font-family:'EB Garamond';font-style:italic;font-weight:500;font-display:block;src:url('assets/fonts/EBGaramond-500i.woff2') format('woff2');}
+@font-face{font-family:'EB Garamond';font-style:normal;font-weight:500;font-display:block;src:url('assets/fonts/EBGaramond-500.woff2') format('woff2');}
+@font-face{font-family:'EB Garamond';font-style:normal;font-weight:700;font-display:block;src:url('assets/fonts/EBGaramond-700.woff2') format('woff2');}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500;font-display:block;src:url('assets/fonts/JetBrainsMono-500.woff2') format('woff2');}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:800;font-display:block;src:url('assets/fonts/JetBrainsMono-800.woff2') format('woff2');}
+@font-face{font-family:'Space Mono';font-style:normal;font-weight:700;font-display:block;src:url('assets/fonts/SpaceMono-700.woff2') format('woff2');}
+@font-face{font-family:'MathSerif';font-style:normal;font-weight:400;font-display:block;src:url('assets/fonts/DejaVuSerif.ttf') format('truetype');}
+@font-face{font-family:'MathSerif';font-style:normal;font-weight:700;font-display:block;src:url('assets/fonts/DejaVuSerif-Bold.ttf') format('truetype');}
+@font-face{font-family:'MathSans';font-style:normal;font-weight:700;font-display:block;src:url('assets/fonts/DejaVuSans-Bold.ttf') format('truetype');}

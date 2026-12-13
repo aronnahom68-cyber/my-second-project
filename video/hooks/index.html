@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="assets/vendor/gsap.min.js"></script>
+    <style>
+      @font-face{font-family:'Archivo Black';font-weight:400;font-display:block;src:url('assets/fonts/ArchivoBlack-400.woff2') format('woff2');}
+      @font-face{font-family:'JetBrains Mono';font-weight:500;font-display:block;src:url('assets/fonts/JetBrainsMono-500.woff2') format('woff2');}
+      @font-face{font-family:'JetBrains Mono';font-weight:800;font-display:block;src:url('assets/fonts/JetBrainsMono-800.woff2') format('woff2');}
+      @font-face{font-family:'EB Garamond';font-style:italic;font-weight:500;font-display:block;src:url('assets/fonts/EBGaramond-500i.woff2') format('woff2');}
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0a0908; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #0a0908; color: #f2ede4; }
+      .scene { position: absolute; inset: 0; overflow: hidden; background: #0a0908; }
+      .cam { position: absolute; inset: 0; transform-origin: 540px 960px; }
+      svg { position: absolute; left: 0; top: 0; overflow: visible; }
+      .H { font-family: "Archivo Black", sans-serif; font-weight: 400; letter-spacing: -0.035em; line-height: 0.92; }
+      .M { font-family: "JetBrains Mono", monospace; font-weight: 500; letter-spacing: 0.08em; }
+      .MB { font-family: "JetBrains Mono", monospace; font-weight: 800; letter-spacing: 0.02em; }
+      .G { font-family: "EB Garamond", serif; font-style: italic; font-weight: 500; }
+      .gold { color: #ffc428; } .dim { color: #8a8178; }
+      .abs { position: absolute; }
+      .ctr { left: 0; width: 1080px; text-align: center; }
+      .mask { display: inline-block; overflow: hidden; vertical-align: top; padding: 0 0.02em 0.06em; }
+      .mask > span { display: inline-block; }
+      .lbl { font: 500 24px "JetBrains Mono", monospace; letter-spacing: 0.14em; color: #8a8178; }
+      .vg { position: absolute; inset: 0; pointer-events: none;
+        background: radial-gradient(ellipse 75% 60% at 50% 48%, rgba(0,0,0,0) 40%, rgba(0,0,0,0.78) 100%); }
+      #grain { position: absolute; inset: -64px; width: 1208px; height: 2048px; opacity: 0.075; mix-blend-mode: screen; pointer-events: none; }
+      /* 1 */
+      .row { position: absolute; display: flex; align-items: center; gap: 18px; font: 800 32px "JetBrains Mono", monospace; letter-spacing: 0.02em; }
+      .box { width: 38px; height: 38px; border: 3px solid #5a524c; border-radius: 6px; position: relative; flex: none; }
+      .box i { position: absolute; inset: 4px; border-radius: 3px; background: #ffc428; transform: scale(0); }
+      .clock { font: 800 132px "JetBrains Mono", monospace; letter-spacing: -0.02em; }
+      /* 2 */
+      .day { position: absolute; width: 30px; height: 30px; border-radius: 5px; background: #221d1a; }
+      /* 4 */
+      .card { position: absolute; left: 306px; width: 468px; height: 108px; border-radius: 26px; background: rgba(38,40,48,0.92);
+        border: 1.5px solid rgba(255,255,255,0.08); display: flex; align-items: center; gap: 20px; padding: 0 24px; }
+      .card .ic { width: 56px; height: 56px; border-radius: 16px; flex: none; }
+      .card b { display: block; font: 800 22px "JetBrains Mono", monospace; letter-spacing: 0.04em; color: #f2ede4; }
+      .card s { display: block; text-decoration: none; font: 500 22px "JetBrains Mono", monospace; color: #9a9aa6; margin-top: 6px; white-space: nowrap; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="20" data-width="1080" data-height="1920" data-fps="30">
+
+      <!-- ===================== 1 · SAME TIME, DIFFERENT LIFE ===================== -->
+      <div id="s1" class="scene clip" data-start="0" data-duration="4" data-track-index="0"><div class="cam" id="c1">
+        <svg id="s1svg" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
+        <div class="abs ctr H" style="top:186px;font-size:104px"><span class="mask"><span class="w1">SAME</span></span> <span class="mask"><span class="w1">TIME.</span></span></div>
+        <div class="abs ctr H" style="top:292px;font-size:104px"><span class="mask"><span class="w2 gold">DIFFERENT</span></span> <span class="mask"><span class="w2">LIFE.</span></span></div>
+        <div id="pA" class="abs" style="left:0;top:470px;width:540px;height:1050px">
+          <div class="abs lbl gold" style="left:70px;top:0">PERSON A</div>
+          <div class="abs clock" style="left:62px;top:40px"><span class="hh">05</span>:<span class="mm">58</span></div>
+          <div class="abs lbl" style="left:70px;top:196px"><span class="ms">05:58:00.00</span></div>
+        </div>
+        <div id="pB" class="abs" style="left:540px;top:470px;width:540px;height:1050px">
+          <div class="abs lbl" style="left:62px;top:0">PERSON B</div>
+          <div class="abs clock dim" style="left:54px;top:40px"><span class="hh">05</span>:<span class="mm">58</span></div>
+          <div class="abs lbl" style="left:62px;top:196px"><span class="ms">05:58:00.00</span></div>
+        </div>
+        <div id="rowsA"></div><div id="rowsB"></div>
+      </div><div class="vg"></div></div>
+
+      <!-- ===================== 2 · $5 A DAY ===================== -->
+      <div id="s2" class="scene clip" data-start="4" data-duration="4" data-track-index="0"><div class="cam" id="c2">
+        <svg id="s2svg" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
+        <div class="abs ctr H" style="top:206px;font-size:150px"><span class="mask"><span class="w3 gold">$5</span></span> <span class="mask"><span class="w3">A</span></span> <span class="mask"><span class="w3">DAY</span></span></div>
+        <div class="abs lbl" id="dayLbl" style="left:179px;top:436px">DAY <b class="gold" id="dayN" style="font-weight:800">000</b> / 365</div>
+        <div class="abs lbl" style="left:700px;top:436px;width:200px;text-align:right" id="wkLbl">WK 00</div>
+        <div id="days"></div>
+        <div class="abs ctr H gold" id="tot" style="top:1268px;font-size:210px">$0</div>
+        <div class="abs ctr MB" id="ayear" style="top:1500px;font-size:46px;letter-spacing:0.3em;text-indent:0.3em">A YEAR.</div>
+        <div class="abs ctr M dim" id="x10" style="top:1580px;font-size:30px">×10 YEARS = <b style="color:#f2ede4">$18,250</b></div>
+      </div><div class="vg"></div></div>
+
+      <!-- ===================== 3 · THE SUNK COST TRAP ===================== -->
+      <div id="s3" class="scene clip" data-start="8" data-duration="4" data-track-index="0"><div class="cam" id="c3">
+        <svg id="s3svg" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
+        <div class="abs ctr lbl gold" id="t3lbl" style="top:330px;letter-spacing:0.3em">PSYCHOLOGY · TRAP Nº 03</div>
+        <div class="abs ctr G" id="t3the" style="top:410px;font-size:96px;color:#d9d2c7">the</div>
+        <div class="abs" id="sunkTop" style="left:0;top:0;width:1080px;height:800px;overflow:hidden">
+          <div class="abs ctr H sunk" style="top:536px;font-size:270px">SUNK</div></div>
+        <div class="abs" id="sunkBot" style="left:0;top:800px;width:1080px;height:44px;overflow:hidden;opacity:0.22;filter:blur(2px);-webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000,transparent)">
+          <div class="abs ctr H sunk" style="top:-264px;font-size:270px;transform-origin:50% 0">SUNK</div></div>
+        <div class="abs ctr H" id="cost" style="top:850px;font-size:270px"><span class="mask"><span class="w4">COST</span></span></div>
+        <div class="abs ctr H gold" id="trap" style="top:1138px;font-size:270px">TRAP</div>
+        <div class="abs ctr G" id="def" style="top:1430px;font-size:44px;color:#d9d2c7"></div>
+      </div><div class="vg"></div></div>
+
+      <!-- ===================== 4 · ONE MORE VIDEO ===================== -->
+      <div id="s4" class="scene clip" data-start="12" data-duration="4" data-track-index="0"><div class="cam" id="c4">
+        <svg id="s4svg" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
+        <div class="abs ctr M dim" style="top:150px;font-size:30px;letter-spacing:0.3em" id="t4a">YOU SAID</div>
+        <div class="abs ctr H" style="top:204px;font-size:118px"><span class="mask"><span class="w5">“ONE</span></span> <span class="mask"><span class="w5">MORE</span></span></div>
+        <div class="abs ctr H" style="top:316px;font-size:118px"><span class="mask"><span class="w5">VIDEO.”</span></span></div>
+        <div id="phone" class="abs" style="left:290px;top:520px;width:500px;height:980px">
+          <div class="abs" id="scr" style="inset:14px;border-radius:58px;overflow:hidden;background:radial-gradient(120% 70% at 50% 18%, #2a3350 0%, #121521 55%, #07080c 100%)">
+            <div class="abs M" style="left:46px;top:30px;font-size:22px;color:#cfd3e6;letter-spacing:0.02em">2:47</div>
+            <div class="abs M" style="right:46px;top:30px;font-size:22px;color:#cfd3e6;letter-spacing:0.02em"><span id="bat">31</span>%</div>
+            <div class="abs" style="right:100px;top:34px;width:34px;height:16px;border:2px solid #cfd3e6;border-radius:4px"><div id="batF" style="position:absolute;left:1px;top:1px;bottom:1px;width:31%;background:#cfd3e6;border-radius:1px"></div></div>
+            <div class="abs ctr M" style="width:472px;top:118px;font-size:24px;color:#aab0c8;letter-spacing:0.12em">TUESDAY · SCHOOL IN 4H 13M</div>
+            <div class="abs ctr H" id="pclock" style="width:472px;top:158px;font-size:178px;color:#e9ecf8;letter-spacing:-0.02em">2:47</div>
+          </div>
+        </div>
+        <div id="cards" class="abs" style="inset:0;clip-path:inset(534px 304px 434px 304px round 58px)"></div>
+        <div class="abs ctr H gold" id="ago" style="top:1556px;font-size:66px">THAT WAS 3 HOURS AGO.</div>
+      </div><div class="vg"></div></div>
+
+      <!-- ===================== 5 · 7 SIGNS SOMEONE IS STUDYING YOU ===================== -->
+      <div id="s5" class="scene clip" data-start="16" data-duration="4" data-track-index="0"><div class="cam" id="c5">
+        <svg id="s5svg" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
+        <div class="abs ctr H" style="top:1268px;font-size:100px"><span class="mask"><span class="w6 gold">SIGNS</span></span> <span class="mask"><span class="w6">SOMEONE</span></span></div>
+        <div class="abs ctr H" style="top:1372px;font-size:100px"><span class="mask"><span class="w6">IS</span></span> <span class="mask"><span class="w6">STUDYING</span></span> <span class="mask"><span class="w6 gold">YOU</span></span></div>
+        <div class="abs lbl" id="hud1" style="left:132px;top:640px">SUBJECT · <b style="color:#f2ede4">YOU</b></div>
+        <div class="abs lbl" id="hud2" style="left:690px;top:640px;width:260px;text-align:right"><span id="trk">TRACKING</span> <b class="gold">●</b></div>
+        <div class="abs lbl" id="hud3" style="left:132px;top:1180px">X <span id="cx">0512</span> · Y <span id="cy">0904</span></div>
+        <div class="abs lbl" id="hud4" style="left:690px;top:1180px;width:260px;text-align:right">LOCK <span id="lk">——</span></div>
+      </div><div class="vg"></div></div>
+
+      <canvas id="grain" width="604" height="1024"></canvas>
+      <audio id="snd" src="assets/hooks.wav" data-start="0" data-duration="20" data-track-index="10" data-volume="1"></audio>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__hf = window.__hf || {};
+      window.__hf.buildReady = window.__hf.buildReady || {};
+      window.__hf.buildReady["fonts"] = Promise.all(
+        ["400 40px 'Archivo Black'", "500 20px 'JetBrains Mono'", "800 40px 'JetBrains Mono'", "italic 500 30px 'EB Garamond'"].map((f) => document.fonts.load(f, "AZ09$×·“”"))
+      );
+      const NS = "http://www.w3.org/2000/svg";
+      const S = (tag, a, p) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); p && p.appendChild(e); return e; };
+      const D = (cls, css, html, p) => { const e = document.createElement("div"); if (cls) e.className = cls; e.style.cssText = css; if (html != null) e.innerHTML = html; p && p.appendChild(e); return e; };
+      const $ = (q) => document.querySelector(q), $$ = (q) => [...document.querySelectorAll(q)];
+      const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+      const pad = (n, w = 2) => String(Math.floor(n)).padStart(w, "0");
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "expo.out" } });
+      const drawIn = (els, at, dur, ease = "power3.inOut", st = 0) => {
+        els = [].concat(els); els.forEach((e) => { const L = e.getTotalLength(); e.style.strokeDasharray = L; e.style.strokeDashoffset = L; });
+        tl.to(els, { strokeDashoffset: 0, duration: dur, ease, stagger: st }, at);
+      };
+      // shared: a fine grid + crop marks behind every scene, and a slow push so no frame is ever still
+      const backdrop = (svg, o, tone = "#191614") => {
+        const g = S("g", { opacity: 0.9 }, svg);
+        for (let x = 60; x <= 1020; x += 60) S("line", { x1: x, y1: 0, x2: x, y2: 1920, stroke: x % 240 === 60 ? "#221e1b" : tone, "stroke-width": 1 }, g);
+        for (let y = 0; y <= 1920; y += 60) S("line", { x1: 0, y1: y, x2: 1080, y2: y, stroke: y % 240 === 0 ? "#221e1b" : tone, "stroke-width": 1 }, g);
+        [[96, 140], [984, 140], [96, 1700], [984, 1700]].forEach(([x, y]) => {
+          const m = S("g", { transform: `translate(${x} ${y})`, stroke: "#4a423d", "stroke-width": 2, class: "reg" }, svg);
+          S("line", { x1: -18, y1: 0, x2: 18, y2: 0 }, m); S("line", { x1: 0, y1: -18, x2: 0, y2: 18 }, m);
+        });
+        tl.fromTo(g, { opacity: 0 }, { opacity: 0.9, duration: 0.5, ease: "power2.out" }, o);
+      };
+      const push = (cam, o, from = 1.07) => tl.fromTo(cam, { scale: from }, { scale: 1, duration: 4, ease: "power2.out" }, o);
+      const rise = (sel, at, st = 0.08, dur = 0.6) => tl.fromTo(sel, { yPercent: 110 }, { yPercent: 0, duration: dur, stagger: st, ease: "expo.out" }, at);
+
+      // =====================================================================================================
+      // 1 · SAME TIME. DIFFERENT LIFE.   (pattern: two lives side by side — understood with the sound off)
+      // =====================================================================================================
+      {
+        const o = 0, svg = $("#s1svg");
+        backdrop(svg, o);
+        push("#c1", o);
+        const div = S("line", { x1: 540, y1: 470, x2: 540, y2: 1560, stroke: "#ffc428", "stroke-width": 3 }, svg);
+        tl.fromTo(div, { attr: { y2: 470 } }, { attr: { y2: 1560 }, duration: 0.55, ease: "expo.inOut" }, o);
+        rise(".w1", o + 0.1, 0.09);
+        rise(".w2", o + 1.05, 0.1, 0.7);
+        // both clocks roll 05:58 -> 06:00 together: the same minute for both of them
+        const ck = { m: 0 };
+        tl.to(ck, { m: 2, duration: 0.7, ease: "power3.inOut", onUpdate() {
+          const tot = 5 * 60 + 58 + ck.m, hh = pad(tot / 60), mm = pad(tot % 60);
+          $$("#s1 .hh").forEach((e) => (e.textContent = hh)); $$("#s1 .mm").forEach((e) => (e.textContent = mm));
+        } }, o + 0.2);
+        const ms = { s: 0 };
+        tl.to(ms, { s: 3.8, duration: 3.8, ease: "none", onUpdate() {
+          const tt = tl.time() - o, pre = tt < 0.9;
+          const sec = pre ? (tt / 0.9) * 119 : (tt - 0.9) * 1.0, cs = Math.floor((sec % 1) * 100);
+          const txt = pre ? `05:${pad(58 + Math.floor(sec / 60))}:${pad(sec % 60)}.${pad(cs)}` : `06:00:${pad(sec)}.${pad(cs)}`;
+          $$("#s1 .ms").forEach((e) => (e.textContent = txt));
+        } }, o);
+        // the two checklists
+        const A = ["GYM", "READ 10 PAGES", "SAVE $10"], B = ["SNOOZE ×4", "SCROLL 2H", "SPEND $40"];
+        const rowsA = $("#rowsA"), rowsB = $("#rowsB");
+        const rows = [];
+        A.forEach((t, i) => rows.push([D("row", `left:70px;top:${726 + i * 82}px`, `<div class="box"><i></i></div><span>${t}</span>`, rowsA), 0]));
+        B.forEach((t, i) => rows.push([D("row", `left:602px;top:${726 + i * 82}px;color:#8a8178`, `<div class="box" style="border-color:#3e3834"></div><span>${t}</span>`, rowsB), 1]));
+        const order = [0, 3, 1, 4, 2, 5];
+        order.forEach((k, j) => {
+          const [r, side] = rows[k], at = o + 0.55 + j * 0.14;
+          tl.fromTo(r, { opacity: 0, x: side ? 24 : -24 }, { opacity: 1, x: 0, duration: 0.4 }, at);
+          if (!side) tl.to(r.querySelector("i"), { scale: 1, duration: 0.3, ease: "back.out(3)" }, at + 0.12);
+          else {
+            const bx = r.querySelector(".box");
+            const x = D("", "position:absolute;left:-3px;top:15px;width:38px;height:3px;background:#6b625b;transform:rotate(45deg) scaleX(0)", "", bx);
+            const x2 = D("", "position:absolute;left:-3px;top:15px;width:38px;height:3px;background:#6b625b;transform:rotate(-45deg) scaleX(0)", "", bx);
+            tl.to([x, x2], { scaleX: 1, duration: 0.18, stagger: 0.05, ease: "power2.out" }, at + 0.12);
+            tl.to(r.querySelector("span"), { opacity: 0.55, duration: 0.3 }, at + 0.25);
+          }
+        });
+        // the two charts: one path climbs, one sags. Same axes, same 365 days.
+        const chart = (x0, up) => {
+          const g = S("g", {}, svg), w = 400, y0 = 1460, h = 380;
+          S("line", { x1: x0, y1: y0, x2: x0 + w, y2: y0, stroke: "#4a423d", "stroke-width": 2 }, g);
+          S("line", { x1: x0, y1: y0, x2: x0, y2: y0 - h, stroke: "#4a423d", "stroke-width": 2 }, g);
+          for (let i = 1; i < 12; i++) S("line", { x1: x0 + (i * w) / 12, y1: y0, x2: x0 + (i * w) / 12, y2: y0 - 10, stroke: "#4a423d", "stroke-width": 1.5 }, g);
+          let d = `M${x0} ${y0 - h * 0.45}`;
+          for (let i = 1; i <= 60; i++) {
+            const t = i / 60, base = up ? 0.45 + 0.5 * Math.pow(t, 1.7) : 0.45 - 0.33 * Math.pow(t, 1.25);
+            const n = (hash(i * (up ? 3 : 7)) - 0.5) * 0.06;
+            d += ` L${(x0 + t * w).toFixed(1)} ${(y0 - h * (base + n)).toFixed(1)}`;
+          }
+          const p = S("path", { d, fill: "none", stroke: up ? "#ffc428" : "#6b625b", "stroke-width": up ? 5 : 4, "stroke-linejoin": "round" }, g);
+          const lb = S("text", { x: x0, y: y0 + 40, class: "M", fill: "#6b625b", "font-size": 20 }, g); lb.textContent = "DAY 1";
+          const lb2 = S("text", { x: x0 + w, y: y0 + 40, class: "M", fill: "#6b625b", "font-size": 20, "text-anchor": "end" }, g); lb2.textContent = "DAY 365";
+          const end = p.getPointAtLength(p.getTotalLength());
+          const dot = S("circle", { cx: end.x, cy: end.y, r: 9, fill: up ? "#ffc428" : "#6b625b" }, g);
+          const ring = S("circle", { cx: end.x, cy: end.y, r: 9, opacity: 0, fill: "none", stroke: up ? "#ffc428" : "#6b625b", "stroke-width": 3 }, g);
+          tl.fromTo(g, { opacity: 0 }, { opacity: 1, duration: 0.3 }, o + 1.35);
+          drawIn(p, o + 1.45, 1.3, "power2.inOut");
+          tl.fromTo(dot, { scale: 0, svgOrigin: `${end.x} ${end.y}` }, { scale: 1, duration: 0.35, ease: "back.out(3)" }, o + 2.7);
+          tl.set(dot, { scale: 0, svgOrigin: `${end.x} ${end.y}` }, o);
+          if (up) tl.fromTo(ring, { attr: { r: 9 }, opacity: 1 }, { attr: { r: 60 }, opacity: 0, duration: 0.8, ease: "expo.out", immediateRender: false }, o + 2.75);
+          else ring.setAttribute("opacity", 0);
+        };
+        chart(70, true); chart(610, false);
+        // the verdict: A brightens, B falls back
+        tl.to(["#pB", "#rowsB"], { opacity: 0.45, duration: 0.6, ease: "power2.inOut" }, o + 2.9);
+      }
+
+      // =====================================================================================================
+      // 2 · $5 A DAY   (pattern: small number -> big number; arithmetic only, 5 × 365 = 1,825)
+      // =====================================================================================================
+      {
+        const o = 4, svg = $("#s2svg");
+        backdrop(svg, o);
+        push("#c2", o, 1.08);
+        rise(".w3", o + 0.05, 0.07, 0.55);
+        tl.fromTo([".w3.gold"], { scale: 1.5 }, { scale: 1, duration: 0.5, ease: "expo.out" }, o + 0.05);
+        const host = $("#days"), cols = 19, sz = 30, gap = 8, x0 = (1080 - (cols * (sz + gap) - gap)) / 2, y0 = 486;
+        const cells = [];
+        for (let i = 0; i < 365; i++) cells.push(D("day", `left:${x0 + (i % cols) * (sz + gap)}px;top:${y0 + Math.floor(i / cols) * (sz + gap)}px`, null, host));
+        tl.fromTo(host, { opacity: 0 }, { opacity: 1, duration: 0.25 }, o + 0.25);
+        // days fill left to right, top to bottom, accelerating — the year goes faster than you think
+        // day i fills at 1.95 * (i/364)^0.55 s: slow at first, then the year runs away
+        const dayT = (i) => 1.95 * Math.pow(i / 364, 0.55);
+        cells.forEach((e, i) => {
+          tl.to(e, { backgroundColor: "#ffc428", duration: 0.12, ease: "none" }, o + 0.45 + dayT(i));
+          tl.fromTo(e, { scale: 1.35 }, { scale: 1, duration: 0.25, ease: "power2.out", immediateRender: false }, o + 0.45 + dayT(i));
+        });
+        const c = { d: 0 };
+        tl.to(c, { d: 1, duration: 1.95 + 0.12, ease: "none", onUpdate() {
+          const u = Math.max(0, (tl.time() - o - 0.45) / 1.95), d = Math.min(365, Math.floor(364 * Math.pow(Math.min(1, u), 1 / 0.55)) + 1);
+          $("#dayN").textContent = pad(d, 3); $("#wkLbl").textContent = "WK " + pad(Math.min(52, Math.ceil(d / 7)));
+          $("#tot").textContent = "$" + (d * 5).toLocaleString("en-US");
+        } }, o + 0.45);
+        tl.fromTo("#tot", { opacity: 0 }, { opacity: 1, duration: 0.2 }, o + 0.45);
+        // landing: the total punches, the grid ripples outward from the last day
+        tl.fromTo("#tot", { scale: 1.16 }, { scale: 1, duration: 0.5, ease: "expo.out" }, o + 2.5);
+        cells.forEach((e, i) => {
+          const cx = i % cols, cy = Math.floor(i / cols), dd = Math.hypot(cx - 4, cy - 19);
+          tl.to(e, { y: -10, duration: 0.12, ease: "power2.out", yoyo: true, repeat: 1 }, o + 2.5 + dd * 0.018);
+        });
+        rise("#ayear", o + 2.62, 0, 0.5);
+        tl.fromTo("#ayear", { opacity: 0 }, { opacity: 1, duration: 0.2 }, o + 2.62);
+        tl.fromTo("#x10", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.5 }, o + 3.05);
+        tl.fromTo(["#dayLbl", "#wkLbl"], { opacity: 0 }, { opacity: 1, duration: 0.3 }, o + 0.3);
+      }
+
+      // =====================================================================================================
+      // 3 · THE SUNK COST TRAP   (pattern: name the trap)
+      // =====================================================================================================
+      {
+        const o = 8, svg = $("#s3svg");
+        backdrop(svg, o);
+        push("#c3", o, 1.06);
+        // the waterline and its ripples
+        const wl = S("line", { x1: 90, y1: 800, x2: 990, y2: 800, stroke: "#6b625b", "stroke-width": 2 }, svg);
+        tl.fromTo(wl, { attr: { x1: 540, x2: 540 } }, { attr: { x1: 90, x2: 990 }, duration: 0.5, ease: "expo.inOut" }, o);
+        const rip = [];
+        for (let k = 0; k < 4; k++) rip.push(S("ellipse", { cx: 540, cy: 800, rx: 40, ry: 6, fill: "none", stroke: "#8a8178", "stroke-width": 2, opacity: 0 }, svg));
+        rip.forEach((r, k) => tl.fromTo(r, { attr: { rx: 60, ry: 6 }, opacity: 0.7 }, { attr: { rx: 520, ry: 40 }, opacity: 0, duration: 1.3, ease: "expo.out", immediateRender: false }, o + 0.62 + k * 0.12));
+        // depth gauge on the left edge
+        const gg = S("g", { opacity: 0 }, svg);
+        for (let k = 0; k <= 16; k++) S("line", { x1: 60, y1: 800 + k * 24, x2: k % 4 ? 72 : 84, y2: 800 + k * 24, stroke: "#4a423d", "stroke-width": 2 }, gg);
+        const dl = S("text", { x: 92, y: 808, class: "M", fill: "#6b625b", "font-size": 18 }, gg); dl.textContent = "0 M";
+        tl.to(gg, { opacity: 1, duration: 0.4 }, o + 0.3);
+        tl.fromTo(["#t3lbl", "#t3the"], { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.5, stagger: 0.08 }, o + 0.05);
+        // SUNK drops in, hits the water, then keeps sinking: one copy above the line, one dim copy under it
+        tl.fromTo(".sunk", { y: -520 }, { y: 0, duration: 0.55, ease: "power3.in" }, o + 0.1);
+        tl.to(".sunk", { y: 96, duration: 3.2, ease: "power2.out" }, o + 0.65);
+        tl.fromTo("#sunkBot .sunk", { skewX: 0 }, { skewX: -4, duration: 0.25, ease: "sine.inOut", yoyo: true, repeat: 9 }, o + 0.65);
+        const dg = { m: 0 };
+        tl.to(dg, { m: 9.6, duration: 3.2, ease: "power2.out", onUpdate() { dl.textContent = dg.m.toFixed(1) + " M"; } }, o + 0.65);
+        rise(".w4", o + 1.0, 0, 0.6);
+        // TRAP: two serrated jaws snap shut, the word lands between them with a hit
+        const jaw = (y, flip) => {
+          let d = `M90 ${y}`;
+          for (let x = 90; x < 990; x += 60) d += ` L${x + 30} ${y + (flip ? -46 : 46)} L${x + 60} ${y}`;
+          d += ` L990 ${y + (flip ? 24 : -24)} L90 ${y + (flip ? 24 : -24)} Z`;
+          return S("path", { d, fill: "#2a2421", stroke: "#6b625b", "stroke-width": 2 }, svg);
+        };
+        const jt = jaw(1124, false), jb = jaw(1408, true);
+        tl.fromTo(jt, { y: -260, opacity: 0 }, { y: 0, opacity: 1, duration: 0.22, ease: "power4.in" }, o + 1.48);
+        tl.fromTo(jb, { y: 260, opacity: 0 }, { y: 0, opacity: 1, duration: 0.22, ease: "power4.in" }, o + 1.48);
+        tl.fromTo("#trap", { scale: 1.5, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.35, ease: "expo.out" }, o + 1.7);
+        tl.fromTo("#c3", { x: 0, y: 0 }, { keyframes: [{ x: -14, y: 8 }, { x: 11, y: -6 }, { x: -6, y: 4 }, { x: 0, y: 0 }], duration: 0.28, ease: "none" }, o + 1.7);
+        tl.to([jt, jb], { fill: "#3a2f20", stroke: "#ffc428", duration: 0.2 }, o + 1.7);
+        // the definition, word by word
+        const words = "Staying in because of what you already spent.".split(" ");
+        $("#def").innerHTML = words.map((w) => `<span style="display:inline-block;opacity:0">${w}&nbsp;</span>`).join("");
+        tl.to("#def span", { opacity: 1, duration: 0.18, stagger: 0.07, ease: "none" }, o + 2.2);
+      }
+
+      // =====================================================================================================
+      // 4 · "ONE MORE VIDEO."   (pattern: that's me — the 2 AM phone)
+      // =====================================================================================================
+      {
+        const o = 12, svg = $("#s4svg");
+        backdrop(svg, o, "#141518");
+        push("#c4", o, 1.06);
+        // the phone body and its cold glow
+        const glow = S("ellipse", { cx: 540, cy: 1010, rx: 420, ry: 640, fill: "url(#pg)", opacity: 0 }, svg);
+        const defs = S("defs", {}, svg);
+        const rg = S("radialGradient", { id: "pg" }, defs);
+        S("stop", { offset: 0, "stop-color": "#6d84d8", "stop-opacity": 0.32 }, rg); S("stop", { offset: 1, "stop-color": "#6d84d8", "stop-opacity": 0 }, rg);
+        const body = S("rect", { x: 290, y: 520, width: 500, height: 980, rx: 72, fill: "#0d0e12", stroke: "#3a3d48", "stroke-width": 3 }, svg);
+        S("rect", { x: 470, y: 548, width: 140, height: 34, rx: 17, fill: "#000" }, svg);
+        tl.fromTo(glow, { opacity: 0 }, { opacity: 1, duration: 0.6 }, o + 0.25);
+        tl.fromTo([body, "#phone"], { y: 140, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: "expo.out" }, o + 0.05);
+        tl.fromTo("#t4a", { opacity: 0 }, { opacity: 1, duration: 0.3 }, o);
+        rise(".w5", o + 0.12, 0.09);
+        // notifications cascade in, each pushes the stack down and back
+        const N = [
+          ["#e8504a", "SCREEN TIME", "3h 12m today"],
+          ["#ffc428", "ALARM", "7:00 AM · in 4h 13m"],
+          ["#7f8cff", "FOR YOU", "12 new videos"],
+          ["#9a9aa6", "BATTERY", "Low battery · 7%"],
+          ["#e8504a", "SCREEN TIME", "You've been scrolling 3h"],
+        ];
+        const host = $("#cards"), cards = N.map(([c, a, b]) => D("card", "top:1000px;opacity:0", `<div class="ic" style="background:${c}"></div><div><b>${a}</b><s>${b}</s></div>`, host));
+        cards.forEach((cd, k) => {
+          const at = o + 0.7 + k * 0.26;
+          tl.fromTo(cd, { y: -120, opacity: 0, scale: 0.92 }, { y: 0, opacity: 1, scale: 1, duration: 0.42, ease: "expo.out" }, at);
+          for (let j = 0; j < k; j++) tl.to(cards[j], { y: (k - j) * 116, scale: 1 - (k - j) * 0.03, opacity: Math.max(0.25, 1 - (k - j) * 0.2), duration: 0.42, ease: "expo.out" }, at);
+        });
+        // battery drains, the screen flickers when it hits 7
+        const bt = { v: 31 };
+        tl.to(bt, { v: 7, duration: 2.2, ease: "power1.in", onUpdate() { $("#bat").textContent = Math.round(bt.v); $("#batF").style.width = bt.v + "%"; } }, o + 0.6);
+        tl.to("#scr", { keyframes: [{ opacity: 0.55 }, { opacity: 1 }, { opacity: 0.7 }, { opacity: 1 }], duration: 0.22, ease: "none" }, o + 2.55);
+        tl.fromTo("#ago", { opacity: 0, scale: 1.12 }, { opacity: 1, scale: 1, duration: 0.45, ease: "expo.out" }, o + 2.6);
+        tl.to([body, "#phone", "#cards", glow], { opacity: 0.55, duration: 0.6, ease: "power2.inOut" }, o + 2.7);
+      }
+
+      // =====================================================================================================
+      // 5 · 7 SIGNS SOMEONE IS STUDYING YOU   (pattern: numbered list + curiosity about other people)
+      // =====================================================================================================
+      {
+        const o = 16, svg = $("#s5svg");
+        backdrop(svg, o);
+        push("#c5", o, 1.08);
+        const CX = 540, CY = 900;
+        const eye = S("g", {}, svg);
+        // almond: upper and lower lids, as clip so the iris sits inside
+        const defs = S("defs", {}, svg);
+        const cp = S("clipPath", { id: "almond" }, defs);
+        const lid = (k) => `M200 ${CY} Q${CX} ${CY - 330 * k} 880 ${CY} Q${CX} ${CY + 330 * k} 200 ${CY} Z`;
+        const clipP = S("path", { d: lid(1) }, cp);
+        const outline = S("path", { d: lid(1), fill: "none", stroke: "#f2ede4", "stroke-width": 4 }, eye);
+        const inner = S("g", { "clip-path": "url(#almond)" }, eye);
+        S("circle", { cx: CX, cy: CY, r: 400, fill: "#100e0d" }, inner);
+        const irisPos = S("g", { transform: `translate(${CX} ${CY})` }, inner), irisMove = S("g", {}, irisPos), iris = S("g", {}, irisMove);
+        for (let i = 0; i < 180; i++) {
+          const a = (i / 180) * Math.PI * 2, r0 = 92, r1 = i % 6 ? 170 : 190;
+          S("line", { x1: Math.cos(a) * r0, y1: Math.sin(a) * r0, x2: Math.cos(a) * r1, y2: Math.sin(a) * r1, stroke: i % 6 ? "#5a4a2a" : "#ffc428", "stroke-width": i % 6 ? 1.4 : 2.6 }, iris);
+        }
+        S("circle", { r: 172, fill: "none", stroke: "#ffc428", "stroke-width": 2.5 }, iris);
+        const ringB = S("g", {}, iris);
+        for (let i = 0; i < 24; i++) { const a0 = (i / 24) * Math.PI * 2, a1 = a0 + 0.17; S("path", { d: `M${Math.cos(a0) * 212} ${Math.sin(a0) * 212} A212 212 0 0 1 ${Math.cos(a1) * 212} ${Math.sin(a1) * 212}`, fill: "none", stroke: "#8a8178", "stroke-width": 3 }, ringB); }
+        const pupil = S("circle", { cx: CX, cy: CY, r: 78, fill: "#000" }, inner);
+        S("circle", { cx: CX - 30, cy: CY - 34, r: 14, fill: "#f2ede4", opacity: 0.85 }, inner);
+        // the 7-segment counter inside the pupil zone, above the eye
+        const seg = S("g", { transform: "translate(540 360)" }, svg);
+        const W = 120, H = 150, T = 22;
+        const P = { a: [-W / 2, -H, W / 2, -H], b: [W / 2, -H, W / 2, 0], c: [W / 2, 0, W / 2, H], d: [-W / 2, H, W / 2, H], e: [-W / 2, 0, -W / 2, H], f: [-W / 2, -H, -W / 2, 0], g: [-W / 2, 0, W / 2, 0] };
+        const segs = {};
+        for (const k in P) { const [x1, y1, x2, y2] = P[k]; segs[k] = S("line", { x1, y1, x2, y2, stroke: "#ffc428", "stroke-width": T, "stroke-linecap": "round", opacity: 0.08 }, seg); }
+        const DIG = { 1: "bc", 2: "abged", 3: "abgcd", 4: "fgbc", 5: "afgcd", 6: "afgedc", 7: "abc" };
+        const show = (n) => { for (const k in segs) segs[k].setAttribute("opacity", DIG[n].includes(k) ? 1 : 0.08); };
+        const cnt = { n: 0 };
+        tl.to(cnt, { n: 7, duration: 0.9, ease: "power1.in", onUpdate() { const n = Math.max(1, Math.min(7, Math.ceil(cnt.n))); show(n); } }, o + 0.55);
+        tl.fromTo(seg, { scale: 1, svgOrigin: "540 360" }, { scale: 1.25, duration: 0.08, ease: "power2.out", yoyo: true, repeat: 1 }, o + 1.45);
+        tl.fromTo(seg, { opacity: 0 }, { opacity: 1, duration: 0.2 }, o + 0.45);
+        // eye opens, iris turns, the scanner brackets lock on
+        tl.fromTo(clipP, { attr: { d: lid(0.02) } }, { attr: { d: lid(1) }, duration: 0.6, ease: "expo.out" }, o + 0.1);
+        tl.fromTo(outline, { attr: { d: lid(0.02) } }, { attr: { d: lid(1) }, duration: 0.6, ease: "expo.out" }, o + 0.1);
+        tl.fromTo(iris, { rotation: -40, svgOrigin: "0 0" }, { rotation: 50, duration: 4, ease: "power2.out" }, o);
+        tl.fromTo(ringB, { rotation: 30, svgOrigin: "0 0" }, { rotation: -60, duration: 4, ease: "power2.out" }, o);
+        tl.fromTo(irisMove, { x: 70, y: -30 }, { keyframes: [{ x: -60, y: 20, duration: 0.5 }, { x: 30, y: -10, duration: 0.45 }, { x: 0, y: 0, duration: 0.4 }], ease: "power3.inOut" }, o + 0.2);
+        tl.fromTo(pupil, { attr: { r: 96 } }, { attr: { r: 44 }, duration: 0.5, ease: "expo.out" }, o + 1.45);
+        tl.to(pupil, { attr: { r: 58 }, duration: 1.5, ease: "power2.inOut" }, o + 1.95);
+        const br = S("g", { stroke: "#f2ede4", "stroke-width": 4, fill: "none", transform: `translate(${CX} ${CY})` }, svg);
+        [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sy]) => S("path", { d: `M${sx * 360} ${sy * 150} L${sx * 360} ${sy * 205} L${sx * 300} ${sy * 205}`, class: "brk", "data-sx": sx, "data-sy": sy }, br));
+        $$(".brk").forEach((b) => tl.fromTo(b, { x: +b.dataset.sx * 150, y: +b.dataset.sy * 150, opacity: 0 }, { x: 0, y: 0, opacity: 1, duration: 0.5, ease: "expo.out" }, o + 1.25));
+        tl.to(br, { stroke: "#ffc428", duration: 0.1 }, o + 1.45);
+        // a scan line sweeps the eye twice
+        const scan = S("rect", { x: 200, y: CY - 330, width: 680, height: 3, fill: "#ffc428", opacity: 0 }, svg);
+        tl.fromTo(scan, { attr: { y: CY - 190 }, opacity: 0.8 }, { attr: { y: CY + 190 }, duration: 0.6, ease: "power1.inOut", yoyo: true, repeat: 1, immediateRender: false }, o + 0.35);
+        tl.to(scan, { opacity: 0, duration: 0.1 }, o + 1.6);
+        // HUD
+        tl.fromTo(["#hud1", "#hud2", "#hud3", "#hud4"], { opacity: 0 }, { opacity: 1, duration: 0.3, stagger: 0.06 }, o + 0.3);
+        const hc = { t: 0 };
+        tl.to(hc, { t: 1, duration: 1.35, ease: "power3.out", onUpdate() {
+          $("#cx").textContent = pad(512 + (540 - 512) * hc.t + (1 - hc.t) * 40 * Math.sin(hc.t * 30), 4);
+          $("#cy").textContent = pad(904 + (900 - 904) * hc.t + (1 - hc.t) * 30 * Math.cos(hc.t * 26), 4);
+        } }, o + 0.1);
+        tl.to({}, { duration: 4, onUpdate() { const on = tl.time() >= o + 1.45; $("#lk").textContent = on ? "ON" : "——"; $("#trk").textContent = on ? "LOCKED" : "TRACKING"; } }, o);
+        rise(".w6", o + 1.55, 0.07, 0.6);
+        // blink
+        tl.to([clipP, outline], { attr: { d: lid(0.03) }, duration: 0.07, ease: "power2.in", yoyo: true, repeat: 1 }, o + 3.3);
+      }
+
+      // ---- grain: one seeded noise tile, moved in whole steps
+      const gc = document.getElementById("grain"), gx = gc.getContext("2d"), im = gx.createImageData(gc.width, gc.height);
+      let s = 7;
+      for (let i = 0; i < im.data.length; i += 4) { s = (s * 1664525 + 1013904223) >>> 0; const v = s >>> 24; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; }
+      gx.putImageData(im, 0, 0);
+      tl.to("#grain", { x: 48, y: -40, duration: 20, ease: "steps(240)" }, 0);
+      tl.set({}, {}, 20);
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>
