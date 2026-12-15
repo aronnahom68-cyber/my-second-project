@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="assets/vendor/gsap.min.js"></script>
+    <style>
+      @font-face{font-family:'Archivo Black';font-weight:400;font-display:block;src:url('assets/fonts/ArchivoBlack-400.woff2') format('woff2');}
+      @font-face{font-family:'JetBrains Mono';font-weight:500;font-display:block;src:url('assets/fonts/JetBrainsMono-500.woff2') format('woff2');}
+      @font-face{font-family:'JetBrains Mono';font-weight:800;font-display:block;src:url('assets/fonts/JetBrainsMono-800.woff2') format('woff2');}
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0a0908; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #0a0908; color: #f2ede4; }
+      .scene { position: absolute; inset: 0; overflow: hidden; background: #0a0908; }
+      .cam { position: absolute; inset: 0; transform-origin: 540px 960px; }
+      svg { position: absolute; left: 0; top: 0; overflow: visible; }
+      .H { font-family: "Archivo Black", sans-serif; font-weight: 400; letter-spacing: -0.035em; line-height: 0.92; }
+      .M { font-family: "JetBrains Mono", monospace; font-weight: 500; letter-spacing: 0.08em; }
+      .MB { font-family: "JetBrains Mono", monospace; font-weight: 800; letter-spacing: 0.02em; }
+      .x { font-family: "JetBrains Mono", monospace; font-weight: 800; }
+      .gold { color: #ffc428; } .dim { color: #aaa197; }
+      .abs { position: absolute; }
+      .ctr { left: 0; width: 1080px; text-align: center; }
+      .mask { display: inline-block; overflow: hidden; vertical-align: top; padding: 0 0.02em 0.06em; }
+      .mask > span { display: inline-block; }
+      .kick { font: 800 36px "JetBrains Mono", monospace; letter-spacing: 0.3em; color: #ffc428; text-indent: 0.3em; }
+      .vg { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 75% 60% at 50% 48%, rgba(0,0,0,0) 40%, rgba(0,0,0,0.78) 100%); }
+      #grain { position: absolute; inset: -64px; width: 1208px; height: 2048px; opacity: 0.075; mix-blend-mode: screen; pointer-events: none; }
+      /* 1 subscriptions */
+      .sub { position: absolute; left: 170px; width: 740px; height: 116px; border-radius: 26px; background: #1b1917; border: 2px solid #2c2724;
+        display: flex; align-items: center; gap: 26px; padding: 0 32px; }
+      .sub i { width: 62px; height: 62px; border-radius: 16px; flex: none; }
+      .sub b { flex: 1; font: 800 36px "JetBrains Mono", monospace; letter-spacing: 0.04em; }
+      .sub em { font: 800 36px "JetBrains Mono", monospace; font-style: normal; color: #ffc428; }
+      /* 4 two-minute rule */
+      .task { position: absolute; left: 250px; width: 580px; height: 100px; border-radius: 22px; background: #1b1917; border: 2px solid #2c2724;
+        display: flex; align-items: center; gap: 24px; padding: 0 28px; font: 800 33px "JetBrains Mono", monospace; letter-spacing: 0.02em; }
+      .task .bx { width: 44px; height: 44px; border: 3px solid #6a625b; border-radius: 9px; position: relative; flex: none; }
+      .task .bx i { position: absolute; inset: 6px; border-radius: 4px; background: #ffc428; transform: scale(0); }
+      /* 5 sunday */
+      .blk { position: absolute; top: 0; width: 15px; height: 76px; border-radius: 3px; background: #ffc428; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="20" data-width="1080" data-height="1920" data-fps="30">
+
+      <!-- ===================== 1 · $9.99 A MONTH ===================== -->
+      <div id="s1" class="scene clip" data-start="0" data-duration="4" data-track-index="0"><div class="cam" id="c1">
+        <svg id="s1svg" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
+        <div class="abs ctr H" style="top:196px;font-size:100px"><span class="mask"><span class="w1 gold">$9.99</span></span> <span class="mask"><span class="w1">A MONTH.</span></span></div>
+        <div class="abs ctr M dim" id="s1sub" style="top:316px;font-size:38px;letter-spacing:0.12em">DOESN'T FEEL LIKE MUCH.</div>
+        <div id="subs" class="abs" style="inset:0"></div>
+        <div class="abs ctr M dim" id="s1lab" style="top:1060px;font-size:36px;letter-spacing:0.24em">PER YEAR</div>
+        <div class="abs ctr H" id="tot" style="top:1110px;font-size:168px">$0.00</div>
+        <div class="abs ctr M" id="form" style="top:1300px;font-size:38px;color:#d9d2c7">4 × $9.99 × 12 MONTHS</div>
+        <div class="abs ctr H" id="s1q" style="top:1420px;font-size:76px">STILL USING <span class="gold">ALL 4?</span></div>
+      </div><div class="vg"></div></div>
+
+      <!-- ===================== 2 · BUY NOW, PAY LATER ===================== -->
+      <div id="s2" class="scene clip" data-start="4" data-duration="4" data-track-index="0"><div class="cam" id="c2">
+        <svg id="s2svg" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
+        <div class="abs ctr kick" id="k2" style="top:150px">BUY NOW · PAY LATER</div>
+        <div class="abs ctr H" id="h2a" style="top:226px;font-size:96px"><span class="mask"><span class="w2a">$200?</span></span> <span class="mask"><span class="w2a">TOO MUCH.</span></span></div>
+        <div class="abs ctr H" id="h2b" style="top:226px;font-size:96px"><span class="mask"><span class="w2b">4 <span class="x">×</span> $50?</span></span> <span class="mask"><span class="w2b gold">SURE.</span></span></div>
+        <div class="abs ctr H gold" id="h2c" style="top:214px;font-size:132px">SAME $200.</div>
+        <div class="abs ctr M" id="s2end" style="top:1400px;font-size:40px;letter-spacing:0.16em;color:#d9d2c7">JUST CUT INTO 4 PIECES.</div>
+      </div><div class="vg"></div></div>
+
+      <!-- ===================== 3 · 10 MINUTES A DAY ===================== -->
+      <div id="s3" class="scene clip" data-start="8" data-duration="4" data-track-index="0"><div class="cam" id="c3">
+        <svg id="s3svg" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
+        <div class="abs ctr H" style="top:196px;font-size:112px"><span class="mask"><span class="w3 gold">10</span></span> <span class="mask"><span class="w3">MINUTES</span></span></div>
+        <div class="abs ctr H" style="top:300px;font-size:112px"><span class="mask"><span class="w3">A DAY.</span></span></div>
+        <div class="abs ctr M dim" id="dayn" style="top:470px;font-size:36px;letter-spacing:0.24em">DAY 001</div>
+        <div class="abs ctr M dim" id="minl" style="top:900px;font-size:32px;letter-spacing:0.24em">MINUTES</div>
+        <div class="abs ctr H" id="minn" style="top:950px;font-size:136px">0</div>
+        <div class="abs ctr H gold" id="hrs" style="top:880px;font-size:210px">60</div>
+        <div class="abs ctr M" id="hrsl" style="top:1080px;font-size:34px;letter-spacing:0.2em;color:#f2ede4">HOURS A YEAR</div>
+        <div class="abs ctr H" id="s3end" style="top:1440px;font-size:76px">THAT'S <span class="gold">2.5 FULL DAYS.</span></div>
+      </div><div class="vg"></div></div>
+
+      <!-- ===================== 4 · THE 2-MINUTE RULE ===================== -->
+      <div id="s4" class="scene clip" data-start="12" data-duration="4" data-track-index="0"><div class="cam" id="c4">
+        <svg id="s4svg" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
+        <div class="abs ctr kick" id="k4" style="top:150px">THE 2-MINUTE RULE</div>
+        <div class="abs ctr H" style="top:230px;font-size:80px"><span class="mask"><span class="w4">UNDER</span></span> <span class="mask"><span class="w4 gold">2 MINUTES?</span></span></div>
+        <div class="abs ctr MB" id="tm4" style="top:350px;font-size:96px">2:00</div>
+        <div id="tasks" class="abs" style="inset:0"></div>
+        <div class="abs ctr H" id="done4" style="top:860px;font-size:70px">6 THINGS. <span class="gold">GONE.</span></div>
+        <div class="abs ctr H gold" style="top:1400px;font-size:150px"><span class="mask"><span class="w4b">DO IT</span></span> <span class="mask"><span class="w4b">NOW.</span></span></div>
+      </div><div class="vg"></div></div>
+
+      <!-- ===================== 5 · SUNDAY, 6 PM ===================== -->
+      <div id="s5" class="scene clip" data-start="16" data-duration="4" data-track-index="0"><div class="cam" id="c5">
+        <svg id="s5svg" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
+        <div class="abs ctr H" style="top:196px;font-size:112px"><span class="mask"><span class="w5">IT'S</span></span> <span class="mask"><span class="w5 gold">SUNDAY.</span></span></div>
+        <div class="abs ctr MB" id="when" style="top:330px;font-size:56px;letter-spacing:0.08em">SAT 12:00 AM</div>
+        <div class="abs M dim" style="left:110px;top:540px;font-size:32px;letter-spacing:0.2em">WEEKEND LEFT</div>
+        <div class="abs H gold" id="left5" style="right:110px;top:506px;font-size:84px;text-align:right">48H</div>
+        <div id="bar5" class="abs" style="left:110px;top:620px;width:860px;height:76px"></div>
+        <div id="mon" class="abs" style="left:240px;top:830px;width:600px;height:420px;border-radius:34px;background:#171513;border:2px solid #3a332e;overflow:hidden">
+          <div class="abs" style="left:0;top:0;width:600px;height:110px;background:#ffc428"></div>
+          <div class="abs ctr MB" style="width:600px;top:30px;font-size:46px;letter-spacing:0.3em;color:#0a0908;text-indent:0.3em">TOMORROW</div>
+          <div class="abs ctr H" style="width:600px;top:170px;font-size:124px">MONDAY</div>
+          <div class="abs ctr M" style="width:600px;top:320px;font-size:36px;color:#d9d2c7;letter-spacing:0.14em">ALARM · 7:00 AM</div>
+        </div>
+        <div class="abs ctr H" style="top:1340px;font-size:84px"><span class="mask"><span class="w5b">WHY DOES IT</span></span></div>
+        <div class="abs ctr H" style="top:1430px;font-size:84px"><span class="mask"><span class="w5b gold">FEEL LIKE THIS?</span></span></div>
+      </div><div class="vg"></div></div>
+
+      <canvas id="grain" width="604" height="1024"></canvas>
+      <audio id="snd" src="assets/hooks2.wav" data-start="0" data-duration="20" data-track-index="10" data-volume="1"></audio>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__hf = window.__hf || {};
+      window.__hf.buildReady = window.__hf.buildReady || {};
+      window.__hf.buildReady["fonts"] = Promise.all(
+        ["400 40px 'Archivo Black'", "500 20px 'JetBrains Mono'", "800 40px 'JetBrains Mono'"].map((f) => document.fonts.load(f, "AZ09$×·?'"))
+      );
+      const NS = "http://www.w3.org/2000/svg";
+      const S = (tag, a, p) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); p && p.appendChild(e); return e; };
+      const T = (txt, a, p) => { const e = S("text", a, p); e.textContent = txt; return e; };
+      const D = (cls, css, html, p) => { const e = document.createElement("div"); if (cls) e.className = cls; e.style.cssText = css; if (html != null) e.innerHTML = html; p && p.appendChild(e); return e; };
+      const $ = (q) => document.querySelector(q), $$ = (q) => [...document.querySelectorAll(q)];
+      const pad = (n, w = 2) => String(Math.floor(n)).padStart(w, "0");
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "expo.out" } });
+      const backdrop = (svg, o, tone = "#191614") => {
+        const g = S("g", {}, svg);
+        for (let x = 60; x <= 1020; x += 60) S("line", { x1: x, y1: 0, x2: x, y2: 1920, stroke: x % 240 === 60 ? "#221e1b" : tone, "stroke-width": 1 }, g);
+        for (let y = 0; y <= 1920; y += 60) S("line", { x1: 0, y1: y, x2: 1080, y2: y, stroke: y % 240 === 0 ? "#221e1b" : tone, "stroke-width": 1 }, g);
+        [[96, 140], [984, 140], [96, 1700], [984, 1700]].forEach(([x, y]) => {
+          const m = S("g", { transform: `translate(${x} ${y})`, stroke: "#4a423d", "stroke-width": 2 }, svg);
+          S("line", { x1: -18, y1: 0, x2: 18, y2: 0 }, m); S("line", { x1: 0, y1: -18, x2: 0, y2: 18 }, m);
+        });
+        tl.fromTo(g, { opacity: 0.4 }, { opacity: 0.9, duration: 0.5, ease: "power2.out" }, o);
+      };
+      const push = (cam, o, from = 1.07) => tl.fromTo(cam, { scale: from }, { scale: 1, duration: 4, ease: "power2.out" }, o);
+      const rise = (sel, at, st = 0.08, dur = 0.6) => tl.fromTo(sel, { yPercent: 110 }, { yPercent: 0, duration: dur, stagger: st, ease: "expo.out" }, at);
+      const pop = (sel, at, dur = 0.45, from = 1.15) => tl.fromTo(sel, { opacity: 0, scale: from }, { opacity: 1, scale: 1, duration: dur, ease: "expo.out" }, at);
+      const fadeUp = (sel, at, dur = 0.45) => tl.fromTo(sel, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: dur, ease: "expo.out" }, at);
+      const shake = (cam, at, a = 12) => tl.to(cam, { keyframes: [{ x: a }, { x: -a * 0.8 }, { x: a * 0.5 }, { x: -a * 0.25 }, { x: 0 }], duration: 0.3, ease: "none" }, at);
+
+      // ============ 1 · $9.99 A MONTH  (small number -> big number) ============
+      {
+        const o = 0, svg = $("#s1svg");
+        backdrop(svg, o); push("#c1", o);
+        rise(".w1", o + 0.05, 0.1);
+        fadeUp("#s1sub", o + 0.45);
+        const SUBS = [["#e8504a", "MUSIC"], ["#7f8cff", "MOVIES"], ["#4fb38a", "STORAGE"], ["#c77dff", "GAMES"]];
+        const cards = SUBS.map(([c, n], k) => D("sub", `top:${470 + k * 136}px;opacity:0`, `<i style="background:${c}"></i><b>${n}</b><em>$9.99</em>`, $("#subs")));
+        const tot = { v: 0 }, tx = $("#tot");
+        fadeUp("#s1lab", o + 0.6); tl.fromTo("#tot", { opacity: 0 }, { opacity: 1, duration: 0.3 }, o + 0.6);
+        cards.forEach((cd, k) => {
+          const at = o + 0.7 + k * 0.42;
+          tl.fromTo(cd, { y: -70, opacity: 0, scale: 0.94 }, { y: 0, opacity: 1, scale: 1, duration: 0.42 }, at);
+          tl.to(tot, { v: 119.88 * (k + 1), duration: 0.36, ease: "power2.out", onUpdate() { tx.textContent = "$" + tot.v.toFixed(2); } }, at + 0.08);
+        });
+        tl.to(cards, { opacity: 0.45, duration: 0.3 }, o + 2.55);
+        tl.fromTo("#tot", { color: "#f2ede4", scale: 1 }, { color: "#ffc428", scale: 1.12, duration: 0.2, ease: "power2.out", immediateRender: false }, o + 2.55);
+        tl.to("#tot", { scale: 1, duration: 0.5, ease: "expo.out" }, o + 2.75);
+        shake("#c1", o + 2.55);
+        fadeUp("#form", o + 2.65);
+        pop("#s1q", o + 3.05);
+      }
+
+      // ============ 2 · BUY NOW, PAY LATER  (name the trap) ============
+      {
+        const o = 4, svg = $("#s2svg");
+        backdrop(svg, o); push("#c2", o);
+        // each tag is drawn straight at its spot and size (no nested scale), and animated around its own centre
+        const tag = (p, price, sc, gold) => {
+          const g = S("g", {}, svg), X = (v) => p[0] + v * sc, Y = (v) => p[1] + v * sc, col = gold ? "#ffc428" : "#d9d2c7";
+          S("path", { d: `M${X(-220)} ${Y(-140)} L${X(250)} ${Y(-140)} Q${X(290)} ${Y(-140)} ${X(290)} ${Y(-100)} L${X(290)} ${Y(100)} Q${X(290)} ${Y(140)} ${X(250)} ${Y(140)} L${X(-220)} ${Y(140)} L${X(-290)} ${Y(0)} Z`, fill: "#1b1917", stroke: col, "stroke-width": 6 }, g);
+          S("circle", { cx: X(-222), cy: Y(0), r: 20 * sc, fill: "#0a0908", stroke: col, "stroke-width": 4 }, g);
+          T(price, { x: X(36), y: Y(52), class: "H", "font-size": 150 * sc, fill: gold ? "#ffc428" : "#f2ede4", "text-anchor": "middle" }, g);
+          g.dataset.o = `${p[0]} ${p[1]}`;
+          return g;
+        };
+        const big = tag([540, 860], "$200", 1, false);
+        const P = [[330, 700], [750, 700], [330, 1010], [750, 1010]];
+        const small = P.map((p) => tag(p, "$50", 0.62, true));
+        const lbls = P.map((p, k) => T(`PAYMENT ${k + 1}`, { x: p[0], y: p[1] + 136, class: "MB", "font-size": 30, fill: "#d9d2c7", "text-anchor": "middle", opacity: 0 }, svg));
+        const big2 = tag([540, 860], "$200", 1, true);
+        fadeUp("#k2", o + 0.05);
+        rise(".w2a", o + 0.1, 0.1);
+        tl.fromTo(big, { y: -260, rotation: -10, opacity: 0 }, { y: 0, rotation: 0, opacity: 1, duration: 0.6, svgOrigin: "540 860" }, o + 0.15);
+        tl.to(big, { keyframes: [{ rotation: 6 }, { rotation: -6 }, { rotation: 4 }, { rotation: -2 }, { rotation: 0 }], duration: 0.45, ease: "none", svgOrigin: "540 860" }, o + 0.75);
+        tl.to(".w2a", { yPercent: -110, duration: 0.3, ease: "power3.in" }, o + 1.15);
+        tl.to(big, { scale: 0.3, opacity: 0, duration: 0.28, ease: "power3.in", svgOrigin: "540 860" }, o + 1.2);
+        // small tags: moved and scaled by hand around their own centres (a state object per tag)
+        const st = small.map((g, k) => ({ g, px: P[k][0], py: P[k][1], x: 540 - P[k][0], y: 860 - P[k][1], s: 0.3, o: 0 }));
+        const draw = (q) => { q.g.setAttribute("transform", `translate(${q.px + q.x} ${q.py + q.y}) scale(${q.s}) translate(${-q.px} ${-q.py})`); q.g.setAttribute("opacity", q.o); };
+        st.forEach(draw);
+        st.forEach((q, k) => tl.fromTo(q, { x: 540 - q.px, y: 860 - q.py, s: 0.3, o: 0 }, { x: 0, y: 0, s: 1, o: 1, duration: 0.55, ease: "back.out(1.6)", onUpdate: () => draw(q) }, o + 1.38 + k * 0.05));
+        tl.fromTo(lbls, { opacity: 0 }, { opacity: 1, duration: 0.3, stagger: 0.05 }, o + 1.6);
+        rise(".w2b", o + 1.35, 0.1);
+        st.forEach((q, k) => tl.to(q, { y: -14, duration: 0.25, ease: "sine.inOut", yoyo: true, repeat: 1, onUpdate: () => draw(q) }, o + 1.95 + k * 0.08));
+        tl.to(".w2b", { yPercent: -110, duration: 0.28, ease: "power3.in" }, o + 2.45);
+        tl.to(lbls, { opacity: 0, duration: 0.15 }, o + 2.45);
+        st.forEach((q) => tl.to(q, { x: 540 - q.px, y: 860 - q.py, s: 0.7, duration: 0.26, ease: "power3.in", onUpdate: () => draw(q) }, o + 2.5));
+        st.forEach((q) => tl.to(q, { o: 0, duration: 0.05, onUpdate: () => draw(q) }, o + 2.76));
+        tl.fromTo(big2, { scale: 1.25, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: "expo.out", svgOrigin: "540 860" }, o + 2.76);
+        shake("#c2", o + 2.76, 16);
+        pop("#h2c", o + 2.8);
+        fadeUp("#s2end", o + 3.1);
+              }
+
+      // ============ 3 · 10 MINUTES A DAY  (small number -> big number) ============
+      {
+        const o = 8, svg = $("#s3svg");
+        backdrop(svg, o); push("#c3", o);
+        rise(".w3", o + 0.05, 0.1);
+        const CX = 540, CY = 1010, ticks = [];
+        for (let i = 0; i < 365; i++) {
+          const a = -Math.PI / 2 + (i / 365) * Math.PI * 2, r1 = i % 30 === 0 ? 290 : 306, r2 = 348;
+          ticks.push(S("line", { x1: CX + r1 * Math.cos(a), y1: CY + r1 * Math.sin(a), x2: CX + r2 * Math.cos(a), y2: CY + r2 * Math.sin(a), stroke: "#2e2824", "stroke-width": 4, "stroke-linecap": "round" }, svg));
+        }
+        const ring = S("g", {}, svg); ticks.forEach((t) => ring.appendChild(t));
+        tl.fromTo(ring, { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.6, svgOrigin: `${CX} ${CY}` }, o + 0.35);
+        fadeUp(["#dayn", "#minl", "#minn"], o + 0.5);
+        const T0 = o + 0.9, DUR = 1.7;
+        tl.to(ticks, { stroke: "#ffc428", duration: 0.04, stagger: DUR / 365, ease: "none" }, T0);
+        const c = { d: 0 };
+        tl.to(c, { d: 365, duration: DUR, ease: "none", onUpdate() {
+          $("#dayn").textContent = "DAY " + pad(Math.max(1, c.d), 3);
+          $("#minn").textContent = Math.round(c.d * 10).toLocaleString("en-US");
+        } }, T0);
+        tl.to(["#minn", "#minl"], { opacity: 0, scale: 0.8, duration: 0.2, ease: "power2.in" }, T0 + DUR + 0.08);
+        pop(["#hrs"], T0 + DUR + 0.2, 0.5, 1.4);
+        fadeUp("#hrsl", T0 + DUR + 0.35);
+        shake("#c3", T0 + DUR + 0.2);
+        tl.to(ring, { scale: 1.04, duration: 0.15, yoyo: true, repeat: 1, ease: "power2.out", svgOrigin: `${CX} ${CY}` }, T0 + DUR + 0.2);
+        pop("#s3end", o + 3.05);
+      }
+
+      // ============ 4 · THE 2-MINUTE RULE ============
+      {
+        const o = 12, svg = $("#s4svg");
+        backdrop(svg, o); push("#c4", o);
+        fadeUp("#k4", o + 0.02);
+        rise(".w4", o + 0.08, 0.1);
+        fadeUp("#tm4", o + 0.3);
+        const J = [["REPLY TO THAT TEXT", -6, -50], ["MAKE YOUR BED", 5, 60], ["WASH ONE CUP", -3, -30], ["HANG UP YOUR JACKET", 6, 50], ["FILL YOUR WATER", -5, -60], ["TAKE OUT THE TRASH", 4, 30]];
+        const chips = J.map(([t, r, dx], k) => D("task", `top:${560 + k * 128}px;opacity:0`, `<div class="bx"><i></i></div><span>${t}</span>`, $("#tasks")));
+        chips.forEach((cd, k) => tl.fromTo(cd, { y: -90, x: J[k][2], rotation: J[k][1] * 2, opacity: 0 }, { y: 0, x: J[k][2], rotation: J[k][1], opacity: 1, duration: 0.45, ease: "back.out(1.4)" }, o + 0.25 + k * 0.08));
+        const tm = { s: 120 };
+        tl.to(tm, { s: 0, duration: 1.75, ease: "none", onUpdate() { $("#tm4").textContent = Math.floor(tm.s / 60) + ":" + pad(tm.s % 60); } }, o + 0.95);
+        chips.forEach((cd, k) => {
+          const at = o + 1.05 + k * 0.27;
+          tl.to(cd.querySelector("i"), { scale: 1, duration: 0.14, ease: "back.out(2)" }, at);
+          tl.to(cd, { borderColor: "#ffc428", duration: 0.1 }, at);
+          tl.to(cd, { x: (k % 2 ? 1 : -1) * 1000, rotation: (k % 2 ? 1 : -1) * 18, opacity: 0, duration: 0.42, ease: "power3.in" }, at + 0.14);
+        });
+        tl.to("#tm4", { color: "#ffc428", duration: 0.15 }, o + 2.7);
+        pop("#done4", o + 2.62);
+        rise(".w4b", o + 2.95, 0.1);
+        shake("#c4", o + 2.95, 10);
+      }
+
+      // ============ 5 · SUNDAY, 6 PM  ("that's me") ============
+      {
+        const o = 16, svg = $("#s5svg");
+        backdrop(svg, o); push("#c5", o);
+        rise(".w5", o + 0.05, 0.1);
+        fadeUp("#when", o + 0.25);
+        const bar = $("#bar5"), blks = [];
+        for (let i = 0; i < 48; i++) blks.push(D("blk", `left:${i * 17.9}px`, "", bar));
+        tl.fromTo(blks, { scaleY: 0 }, { scaleY: 1, duration: 0.3, stagger: 0.006, ease: "power2.out" }, o + 0.2);
+        const H0 = o + 0.45, HD = 1.75, h = { v: 0 };
+        tl.to(blks.slice(0, 42), { backgroundColor: "#2a2522", duration: 0.05, stagger: HD / 42, ease: "none" }, H0);
+        tl.to(h, { v: 42, duration: HD, ease: "none", onUpdate() {
+          const t = Math.floor(h.v), d = t < 24 ? "SAT" : "SUN", hh = t % 24, h12 = hh % 12 === 0 ? 12 : hh % 12;
+          $("#when").textContent = `${d} ${pad(h12)}:00 ${hh < 12 ? "AM" : "PM"}`;
+          $("#left5").textContent = 48 - t + "H";
+        } }, H0);
+        tl.to(blks.slice(42), { opacity: 0.35, duration: 0.12, yoyo: true, repeat: 3, ease: "none" }, H0 + HD + 0.05);
+        tl.to("#when", { color: "#ffc428", duration: 0.15 }, H0 + HD);
+        tl.fromTo("#mon", { y: 1300, rotation: 8 }, { y: 0, rotation: -3, duration: 0.7, ease: "expo.out" }, o + 2.3);
+        shake("#c5", o + 2.4, 8);
+        rise(".w5b", o + 2.85, 0.14);
+      }
+
+      // ---- grain
+      const gc = document.getElementById("grain"), gx = gc.getContext("2d"), im = gx.createImageData(gc.width, gc.height);
+      let s = 7;
+      for (let i = 0; i < im.data.length; i += 4) { s = (s * 1664525 + 1013904223) >>> 0; const v = s >>> 24; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; }
+      gx.putImageData(im, 0, 0);
+      tl.to("#grain", { x: 48, y: -40, duration: 20, ease: "steps(240)" }, 0);
+      tl.set({}, {}, 20);
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>
