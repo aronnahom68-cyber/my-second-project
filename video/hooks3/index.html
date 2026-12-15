@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="assets/vendor/gsap.min.js"></script>
+    <style>
+      @font-face{font-family:'Archivo Black';font-weight:400;font-display:block;src:url('assets/fonts/ArchivoBlack-400.woff2') format('woff2');}
+      @font-face{font-family:'JetBrains Mono';font-weight:500;font-display:block;src:url('assets/fonts/JetBrainsMono-500.woff2') format('woff2');}
+      @font-face{font-family:'JetBrains Mono';font-weight:800;font-display:block;src:url('assets/fonts/JetBrainsMono-800.woff2') format('woff2');}
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0a0908; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #0a0908; color: #f2ede4; }
+      .scene { position: absolute; inset: 0; overflow: hidden; background: #0a0908; }
+      .cam { position: absolute; inset: 0; transform-origin: 540px 960px; }
+      svg { position: absolute; left: 0; top: 0; overflow: visible; }
+      .H { font-family: "Archivo Black", sans-serif; font-weight: 400; letter-spacing: -0.035em; line-height: 0.92; }
+      .M { font-family: "JetBrains Mono", monospace; font-weight: 500; letter-spacing: 0.14em; }
+      .MB { font-family: "JetBrains Mono", monospace; font-weight: 800; letter-spacing: 0.08em; }
+      .gold { color: #ffc428; } .dim { color: #aaa197; }
+      .abs { position: absolute; }
+      .ctr { left: 0; width: 1080px; text-align: center; }
+      .mask { display: inline-block; overflow: hidden; vertical-align: top; padding: 0 0.02em 0.06em; }
+      .mask > span { display: inline-block; }
+      .vg { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 75% 60% at 50% 48%, rgba(0,0,0,0) 40%, rgba(0,0,0,0.78) 100%); }
+      #grain { position: absolute; inset: -64px; width: 1208px; height: 2048px; opacity: 0.075; mix-blend-mode: screen; pointer-events: none; }
+      /* 2 */
+      .bar { position: absolute; bottom: 620px; width: 200px; height: 640px; border-radius: 18px 18px 0 0; transform-origin: 50% 100%; }
+      /* 5 */
+      .rule { position: absolute; left: 110px; width: 860px; height: 200px; border-radius: 28px; background: #151311; border: 2px solid #2c2724; }
+      .rule .n { position: absolute; left: 34px; top: 50%; margin-top: -42px; width: 84px; height: 84px; border-radius: 50%; border: 3px solid #ffc428;
+        font: 800 40px/78px "JetBrains Mono", monospace; text-align: center; color: #ffc428; }
+      .rule .t { position: absolute; left: 150px; top: 46px; font: 400 52px/1 "Archivo Black", sans-serif; letter-spacing: -0.02em; }
+      .rule .u { position: absolute; left: 152px; top: 116px; font: 500 30px "JetBrains Mono", monospace; letter-spacing: 0.08em; color: #aaa197; }
+      .rule .r { position: absolute; left: 150px; height: 34px; border-radius: 17px; background: #2c2724; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="20" data-width="1080" data-height="1920" data-fps="30">
+
+      <!-- ===================== 1 · YOUR PHONE: 100%. YOU: 4%. ===================== -->
+      <div id="s1" class="scene clip" data-start="0" data-duration="4" data-track-index="0"><div class="cam" id="c1">
+        <svg id="s1svg" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
+        <div class="abs ctr H" style="top:206px;font-size:98px"><span class="mask"><span class="w1">YOU</span></span> <span class="mask"><span class="w1">CHARGE</span></span> <span class="mask"><span class="w1">IT</span></span></div>
+        <div class="abs ctr H" style="top:306px;font-size:98px"><span class="mask"><span class="w1 gold">EVERY</span></span> <span class="mask"><span class="w1 gold">NIGHT.</span></span></div>
+        <div class="abs MB" id="l1a" style="left:210px;width:240px;top:1132px;font-size:36px;text-align:center">PHONE</div>
+        <div class="abs MB" id="l1b" style="left:630px;width:240px;top:1132px;font-size:36px;text-align:center">YOU</div>
+        <div class="abs H gold" id="p1a" style="left:150px;width:360px;top:1196px;font-size:104px;text-align:center">12%</div>
+        <div class="abs H" id="p1b" style="left:570px;width:360px;top:1196px;font-size:104px;text-align:center;color:#e8504a">38%</div>
+        <div class="abs ctr H gold" id="and1" style="top:1430px;font-size:150px">AND YOU?</div>
+      </div><div class="vg"></div></div>
+
+      <!-- ===================== 2 · YOU GOT A RAISE. STILL BROKE? ===================== -->
+      <div id="s2" class="scene clip" data-start="4" data-duration="4" data-track-index="0"><div class="cam" id="c2">
+        <svg id="s2svg" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
+        <div class="abs ctr H" style="top:208px;font-size:86px"><span class="mask"><span class="w2">YOU</span></span> <span class="mask"><span class="w2">GOT</span></span> <span class="mask"><span class="w2">A</span></span> <span class="mask"><span class="w2">RAISE.</span></span></div>
+        <div class="abs ctr H" style="top:300px;font-size:110px"><span class="mask"><span class="w2b gold">STILL</span></span> <span class="mask"><span class="w2b gold">BROKE?</span></span></div>
+        <div class="bar" id="inc" style="left:270px;background:linear-gradient(180deg,#ffd45c,#c9961a)"></div>
+        <div class="bar" id="spd" style="left:610px;background:linear-gradient(180deg,#6b625b,#3a3430)"></div>
+        <div class="abs MB gold" id="rz" style="left:250px;width:240px;text-align:center;font-size:32px;top:0">+ RAISE</div>
+        <div class="abs MB gold" id="l2a" style="left:240px;width:260px;top:1326px;font-size:32px;text-align:center">INCOME</div>
+        <div class="abs MB" id="l2b" style="left:580px;width:260px;top:1326px;font-size:32px;text-align:center">SPENDING</div>
+        <div class="abs ctr M" id="saved" style="top:1394px;font-size:40px">SAVED: <b id="zero" class="MB gold">$0</b></div>
+        <div class="abs ctr M dim" id="name2" style="top:1482px;font-size:34px">IT HAS A NAME</div>
+        <div class="abs ctr H gold" id="creep" style="top:1536px;font-size:100px">LIFESTYLE CREEP.</div>
+      </div><div class="vg"></div></div>
+
+      <!-- ===================== 3 · 1% A DAY ===================== -->
+      <div id="s3" class="scene clip" data-start="8" data-duration="4" data-track-index="0"><div class="cam" id="c3">
+        <svg id="s3svg" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
+        <div class="abs ctr H" style="top:196px;font-size:150px"><span class="mask"><span class="w3">1%</span></span> <span class="mask"><span class="w3 gold">A</span></span> <span class="mask"><span class="w3 gold">DAY.</span></span></div>
+        <div class="abs ctr M dim" id="s3sub" style="top:366px;font-size:36px">FOR ONE YEAR</div>
+        <div class="abs ctr M" id="day3" style="top:1384px;font-size:38px">DAY <b id="dn3" class="MB gold">001</b></div>
+        <div class="abs ctr H" id="f3a" style="top:1470px;font-size:84px">SAME START.</div>
+        <div class="abs ctr H gold" id="f3b" style="top:1562px;font-size:84px">OVER 1,000× APART.</div>
+      </div><div class="vg"></div></div>
+
+      <!-- ===================== 4 · YOU'RE NOT HUNGRY. ===================== -->
+      <div id="s4" class="scene clip" data-start="12" data-duration="4" data-track-index="0"><div class="cam" id="c4">
+        <svg id="s4svg" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
+        <div class="abs ctr H" style="top:200px;font-size:128px"><span class="mask"><span class="w4">YOU'RE</span></span> <span class="mask"><span class="w4">NOT</span></span></div>
+        <div class="abs ctr H" style="top:318px;font-size:128px"><span class="mask"><span class="w4" id="hungry">HUNGRY.</span></span></div>
+        <div class="abs" id="strike4" style="left:262px;top:372px;width:556px;height:16px;background:#ffc428;transform-origin:0 50%"></div>
+        <div class="abs ctr M" id="lap4" style="top:1220px;font-size:38px">LAP <b id="ln4" class="MB gold">01</b></div>
+        <div class="abs ctr H gold" id="bored" style="top:1420px;font-size:112px">YOU'RE BORED.</div>
+      </div><div class="vg"></div></div>
+
+      <!-- ===================== 5 · 3 MONEY RULES ===================== -->
+      <div id="s5" class="scene clip" data-start="16" data-duration="4" data-track-index="0"><div class="cam" id="c5">
+        <svg id="s5svg" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
+        <div class="abs ctr MB gold" id="k5" style="top:178px;font-size:36px;letter-spacing:0.2em">SCHOOL NEVER TAUGHT YOU</div>
+        <div class="abs ctr H" style="top:238px;font-size:104px"><span class="mask"><span class="w5">3</span></span> <span class="mask"><span class="w5">MONEY</span></span> <span class="mask"><span class="w5">RULES.</span></span></div>
+        <div class="rule" id="r1" style="top:520px"><div class="n">1</div><div class="t"><span class="mask"><span id="r1t">PAY YOURSELF FIRST.</span></span></div><div class="u" id="r1u">SAVE BEFORE YOU SPEND.</div></div>
+        <div class="rule" id="r2" style="top:770px"><div class="n">2</div><div class="r" style="top:58px;width:500px"></div><div class="r" style="top:110px;width:300px"></div><svg id="lk2" width="860" height="200" viewBox="0 0 860 200"></svg></div>
+        <div class="rule" id="r3" style="top:1020px"><div class="n">3</div><div class="r" style="top:58px;width:440px"></div><div class="r" style="top:110px;width:340px"></div><svg id="lk3" width="860" height="200" viewBox="0 0 860 200"></svg></div>
+        <div class="abs ctr H" id="hard5" style="top:1330px;font-size:72px">RULE 3 IS THE <span class="gold">HARDEST.</span></div>
+      </div><div class="vg"></div></div>
+
+      <canvas id="grain" width="604" height="1024"></canvas>
+      <audio id="snd" src="assets/hooks3.wav" data-start="0" data-duration="20" data-track-index="10" data-volume="1"></audio>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__hf = window.__hf || {};
+      window.__hf.buildReady = window.__hf.buildReady || {};
+      window.__hf.buildReady["fonts"] = Promise.all(
+        ["400 40px 'Archivo Black'", "500 20px 'JetBrains Mono'", "800 40px 'JetBrains Mono'"].map((f) => document.fonts.load(f, "AZ09$×%·?'"))
+      );
+      const NS = "http://www.w3.org/2000/svg";
+      const S = (tag, a, p) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); p && p.appendChild(e); return e; };
+      const T = (txt, a, p) => { const e = S("text", a, p); e.textContent = txt; return e; };
+      const $ = (q) => document.querySelector(q), $$ = (q) => [...document.querySelectorAll(q)];
+      const pad = (n, w = 2) => String(Math.floor(n)).padStart(w, "0");
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "expo.out" } });
+      const drawIn = (els, at, dur, ease = "power3.inOut") => {
+        els = [].concat(els); els.forEach((e) => { const L = e.getTotalLength(); e.style.strokeDasharray = L; e.style.strokeDashoffset = L; });
+        tl.to(els, { strokeDashoffset: 0, duration: dur, ease }, at);
+      };
+      const backdrop = (svg, o, tone = "#191614") => {
+        const g = S("g", {}, svg);
+        for (let x = 60; x <= 1020; x += 60) S("line", { x1: x, y1: 0, x2: x, y2: 1920, stroke: x % 240 === 60 ? "#221e1b" : tone, "stroke-width": 1 }, g);
+        for (let y = 0; y <= 1920; y += 60) S("line", { x1: 0, y1: y, x2: 1080, y2: y, stroke: y % 240 === 0 ? "#221e1b" : tone, "stroke-width": 1 }, g);
+        [[96, 140], [984, 140], [96, 1700], [984, 1700]].forEach(([x, y]) => {
+          const m = S("g", { transform: `translate(${x} ${y})`, stroke: "#4a423d", "stroke-width": 2 }, svg);
+          S("line", { x1: -18, y1: 0, x2: 18, y2: 0 }, m); S("line", { x1: 0, y1: -18, x2: 0, y2: 18 }, m);
+        });
+        tl.fromTo(g, { opacity: 0.4 }, { opacity: 0.9, duration: 0.5, ease: "power2.out" }, o);
+      };
+      const push = (cam, o, from = 1.07) => tl.fromTo(cam, { scale: from }, { scale: 1, duration: 4, ease: "power2.out" }, o);
+      const rise = (sel, at, st = 0.08, dur = 0.6) => tl.fromTo(sel, { yPercent: 110 }, { yPercent: 0, duration: dur, stagger: st, ease: "expo.out" }, at);
+      const pop = (sel, at, dur = 0.45, from = 1.15) => tl.fromTo(sel, { opacity: 0, scale: from }, { opacity: 1, scale: 1, duration: dur, ease: "expo.out" }, at);
+      const fadeUp = (sel, at, dur = 0.45) => tl.fromTo(sel, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: dur, ease: "expo.out" }, at);
+      const shake = (cam, at, a = 12) => tl.to(cam, { keyframes: [{ x: a }, { x: -a * 0.8 }, { x: a * 0.5 }, { x: -a * 0.25 }, { x: 0 }], duration: 0.3, ease: "none" }, at);
+
+      // ============ 1 · YOUR PHONE 100%, YOU 4%  (two lives side by side) ============
+      {
+        const o = 0, svg = $("#s1svg");
+        backdrop(svg, o); push("#c1", o);
+        rise(".w1", o, 0.07, 0.5);
+        // two batteries: body 240x520, cap on top, fill inside
+        const bat = (cx, col) => {
+          const g = S("g", {}, svg);
+          S("rect", { x: cx - 50, y: 566, width: 100, height: 34, rx: 8, fill: "#3a3430" }, g);
+          S("rect", { x: cx - 120, y: 596, width: 240, height: 500, rx: 34, fill: "#100e0d", stroke: "#4a423d", "stroke-width": 6 }, g);
+          const clip = S("clipPath", { id: "cl" + cx }, g); S("rect", { x: cx - 106, y: 610, width: 212, height: 472, rx: 24 }, clip);
+          const f = S("rect", { x: cx - 106, y: 610, width: 212, height: 472, fill: col, "clip-path": `url(#cl${cx})` }, g);
+          return { g, f };
+        };
+        const A = bat(330, "#ffc428"), B = bat(750, "#e8504a");
+        const bolt = S("path", { d: "M352 760 L300 860 L338 860 L318 950 L380 832 L342 832 L366 760 Z", fill: "#0a0908", opacity: 0 }, svg);
+        const setFill = (b, v) => { const h = 472 * v / 100; b.f.setAttribute("y", 610 + 472 - h); b.f.setAttribute("height", h); };
+        tl.fromTo([A.g, B.g], { y: 80, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, stagger: 0.08 }, o + 0.1);
+        fadeUp(["#l1a", "#l1b"], o + 0.25); tl.fromTo(["#p1a", "#p1b"], { opacity: 0 }, { opacity: 1, duration: 0.3 }, o + 0.3);
+        const v = { a: 12, b: 38 };
+        setFill(A, 12); setFill(B, 38);
+        tl.to(v, { a: 100, b: 4, duration: 1.7, ease: "power2.inOut", onUpdate() { setFill(A, v.a); setFill(B, v.b); $("#p1a").textContent = Math.round(v.a) + "%"; $("#p1b").textContent = Math.round(v.b) + "%"; } }, o + 0.45);
+        tl.to(bolt, { opacity: 1, duration: 0.2 }, o + 0.6);
+        tl.to(bolt, { keyframes: [{ opacity: 0.4 }, { opacity: 1 }, { opacity: 0.4 }, { opacity: 1 }], duration: 1.4, ease: "none" }, o + 0.8);
+        tl.fromTo(A.g, { scale: 1 }, { scale: 1.05, svgOrigin: "330 830", duration: 0.12, yoyo: true, repeat: 1, ease: "power2.out" }, o + 2.15);
+        tl.to(B.f, { keyframes: [{ opacity: 0.2 }, { opacity: 1 }, { opacity: 0.2 }, { opacity: 1 }, { opacity: 0.2 }, { opacity: 1 }], duration: 0.9, ease: "none" }, o + 2.15);
+        pop("#and1", o + 2.75, 0.5, 1.25); shake("#c1", o + 2.78, 10);
+      }
+
+      // ============ 2 · YOU GOT A RAISE. STILL BROKE?  (name the trap) ============
+      {
+        const o = 4, svg = $("#s2svg");
+        backdrop(svg, o); push("#c2", o);
+        rise(".w2", o, 0.06, 0.5); rise(".w2b", o + 0.3, 0.1, 0.55);
+        S("line", { x1: 200, y1: 1300, x2: 880, y2: 1300, stroke: "#4a423d", "stroke-width": 4 }, svg);
+        fadeUp(["#l2a", "#l2b"], o + 0.4); fadeUp("#saved", o + 0.5);
+        const H = [0.18, 0.42, 0.7, 1.0];
+        tl.set(["#inc", "#spd"], { scaleY: H[0] }, o);
+        tl.fromTo(["#inc", "#spd"], { opacity: 0 }, { opacity: 1, duration: 0.3 }, o + 0.35);
+        tl.set("#rz", { opacity: 0, y: 1300 - 640 * H[0] - 60 }, o);
+        [0.75, 1.3, 1.85].forEach((at, k) => {
+          const h = H[k + 1];
+          tl.to("#inc", { scaleY: h, duration: 0.4, ease: "back.out(1.6)" }, o + at);
+          tl.fromTo("#rz", { opacity: 1, y: 1300 - 640 * H[k] - 60 }, { y: 1300 - 640 * h - 60, duration: 0.4, ease: "back.out(1.6)" }, o + at);
+          tl.to("#spd", { scaleY: h, duration: 0.4, ease: "back.out(1.6)" }, o + at + 0.2);
+          tl.fromTo("#zero", { scale: 1.4 }, { scale: 1, duration: 0.3, ease: "expo.out" }, o + at + 0.25);
+        });
+        tl.to("#rz", { opacity: 0, duration: 0.25 }, o + 2.4);
+        fadeUp("#name2", o + 2.6); pop("#creep", o + 2.8, 0.5, 1.2);
+      }
+
+      // ============ 3 · 1% A DAY  (two lives: tiny daily gap -> huge gap) ============
+      {
+        const o = 8, svg = $("#s3svg");
+        backdrop(svg, o); push("#c3", o);
+        rise(".w3", o, 0.08, 0.5); fadeUp("#s3sub", o + 0.3);
+        const X0 = 150, X1 = 930, Y0 = 1300, TOP = 600, VMAX = 38;
+        const px = (d) => X0 + (X1 - X0) * d / 365, py = (v) => Y0 - (Y0 - TOP) * v / VMAX;
+        const ax = S("path", { d: `M${X0} ${TOP - 40} L${X0} ${Y0} L${X1 + 20} ${Y0}`, fill: "none", stroke: "#4a423d", "stroke-width": 4 }, svg);
+        drawIn(ax, o + 0.15, 0.5, "power2.out");
+        T("DAY 1", { x: X0, y: Y0 + 46, class: "M", fill: "#aaa197", "font-size": 28 }, svg);
+        T("DAY 365", { x: X1 + 20, y: Y0 + 46, class: "M", fill: "#aaa197", "font-size": 28, "text-anchor": "end" }, svg);
+        const curve = (r) => { let d = ""; for (let i = 0; i <= 73; i++) { const day = i * 5; d += (i ? " L" : "M") + px(day).toFixed(1) + " " + py(Math.pow(r, day)).toFixed(1); } return d; };
+        const up = S("path", { d: curve(1.01), fill: "none", stroke: "#ffc428", "stroke-width": 9, "stroke-linecap": "round", "stroke-linejoin": "round" }, svg);
+        const dn = S("path", { d: curve(0.99), fill: "none", stroke: "#8a8178", "stroke-width": 7, "stroke-linecap": "round", "stroke-linejoin": "round" }, svg);
+        const lg = S("g", { opacity: 0 }, svg);
+        S("rect", { x: 186, y: 642, width: 46, height: 9, rx: 4, fill: "#ffc428" }, lg); T("1% BETTER", { x: 248, y: 657, class: "MB", fill: "#ffc428", "font-size": 30 }, lg);
+        S("rect", { x: 186, y: 698, width: 46, height: 7, rx: 3, fill: "#8a8178" }, lg); T("1% WORSE", { x: 248, y: 712, class: "MB", fill: "#c9c1b5", "font-size": 30 }, lg);
+        tl.to(lg, { opacity: 1, duration: 0.3 }, o + 0.45);
+        drawIn([up, dn], o + 0.55, 1.75, "none");
+        const dd = { d: 1 };
+        tl.fromTo("#day3", { opacity: 0 }, { opacity: 1, duration: 0.2 }, o + 0.55);
+        tl.to(dd, { d: 365, duration: 1.75, ease: "none", onUpdate() { $("#dn3").textContent = pad(dd.d, 3); } }, o + 0.55);
+        const big = T("×37.8", { x: 900, y: 588, class: "H", fill: "#ffc428", "font-size": 92, "text-anchor": "end" }, svg);
+        const sml = T("×0.03", { x: X1 + 20, y: Y0 - 26, class: "H", fill: "#c9c1b5", "font-size": 60, "text-anchor": "end" }, svg);
+        tl.fromTo(big, { opacity: 0, scale: 1.3, svgOrigin: "820 560" }, { opacity: 1, scale: 1, duration: 0.45 }, o + 2.3);
+        tl.fromTo(sml, { opacity: 0 }, { opacity: 1, duration: 0.3 }, o + 2.45);
+        fadeUp("#f3a", o + 2.7); pop("#f3b", o + 2.9, 0.5, 1.2);
+      }
+
+      // ============ 4 · YOU'RE NOT HUNGRY. YOU'RE BORED.  ("that's me") ============
+      {
+        const o = 12, svg = $("#s4svg");
+        backdrop(svg, o); push("#c4", o);
+        rise(".w4", o, 0.08, 0.5);
+        const CX = 540, CY = 880, RX = 320, RY = 210;
+        const loop = S("ellipse", { cx: CX, cy: CY, rx: RX, ry: RY, fill: "none", stroke: "#4a423d", "stroke-width": 4, "stroke-dasharray": "14 14" }, svg);
+        tl.fromTo(loop, { opacity: 0 }, { opacity: 1, duration: 0.4 }, o + 0.2);
+        // fridge (left) and phone (right)
+        const fr = S("g", {}, svg), FX = CX - RX, PX = CX + RX;
+        const frb = S("rect", { x: FX - 70, y: CY - 120, width: 140, height: 240, rx: 16, fill: "#151311", stroke: "#8a8178", "stroke-width": 5 }, fr);
+        S("line", { x1: FX - 70, y1: CY - 40, x2: FX + 70, y2: CY - 40, stroke: "#8a8178", "stroke-width": 5 }, fr);
+        S("line", { x1: FX + 44, y1: CY - 96, x2: FX + 44, y2: CY - 62, stroke: "#8a8178", "stroke-width": 6, "stroke-linecap": "round" }, fr);
+        S("line", { x1: FX + 44, y1: CY - 16, x2: FX + 44, y2: CY + 40, stroke: "#8a8178", "stroke-width": 6, "stroke-linecap": "round" }, fr);
+        const ph = S("g", {}, svg);
+        const phb = S("rect", { x: PX - 58, y: CY - 104, width: 116, height: 208, rx: 20, fill: "#151311", stroke: "#8a8178", "stroke-width": 5 }, ph);
+        S("rect", { x: PX - 18, y: CY - 92, width: 36, height: 9, rx: 4, fill: "#8a8178" }, ph);
+        const scr = S("rect", { x: PX - 44, y: CY - 74, width: 88, height: 160, rx: 8, fill: "#2a3350", opacity: 0 }, ph);
+        T("FRIDGE", { x: FX, y: CY + 176, class: "MB", fill: "#c9c1b5", "font-size": 32, "text-anchor": "middle" }, svg);
+        T("PHONE", { x: PX, y: CY + 176, class: "MB", fill: "#c9c1b5", "font-size": 32, "text-anchor": "middle" }, svg);
+        tl.fromTo([fr, ph], { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.5, stagger: 0.1 }, o + 0.2);
+        // the dot: starts at the fridge and laps faster and faster
+        const glow = S("circle", { r: 40, fill: "#ffc428", opacity: 0.18 }, svg), dot = S("circle", { r: 18, fill: "#ffc428" }, svg);
+        const st = { a: 0 }, LAPS = 4;
+        const place = () => {
+          const th = Math.PI + st.a, x = CX + RX * Math.cos(th), y = CY - RY * Math.sin(th);
+          [glow, dot].forEach((c) => { c.setAttribute("cx", x); c.setAttribute("cy", y); });
+          const c = Math.cos(th);
+          frb.setAttribute("stroke", c < -0.93 ? "#ffc428" : "#8a8178");
+          phb.setAttribute("stroke", c > 0.93 ? "#ffc428" : "#8a8178"); scr.setAttribute("opacity", c > 0.93 ? 1 : 0);
+          $("#ln4").textContent = pad(Math.min(LAPS, Math.floor(st.a / (2 * Math.PI)) + 1));
+        };
+        place();
+        tl.fromTo([glow, dot], { opacity: 0 }, { opacity: (i) => (i ? 1 : 0.18), duration: 0.2 }, o + 0.45);
+        tl.fromTo("#lap4", { opacity: 0 }, { opacity: 1, duration: 0.2 }, o + 0.5);
+        tl.to(st, { a: LAPS * 2 * Math.PI - 0.001, duration: 2.2, ease: "power2.in", onUpdate: place }, o + 0.5);
+        tl.to(["#hungry"], { opacity: 0.35, duration: 0.25 }, o + 2.75);
+        tl.fromTo("#strike4", { scaleX: 0 }, { scaleX: 1, duration: 0.3, ease: "power3.out" }, o + 2.75);
+        pop("#bored", o + 2.85, 0.5, 1.25); shake("#c4", o + 2.88, 10);
+      }
+
+      // ============ 5 · 3 MONEY RULES SCHOOL NEVER TAUGHT YOU  (list + curiosity) ============
+      {
+        const o = 16, svg = $("#s5svg");
+        backdrop(svg, o); push("#c5", o);
+        fadeUp("#k5", o); rise(".w5", o + 0.08, 0.08, 0.5);
+        const lock = (s) => {
+          const g = S("g", {}, s);
+          S("path", { d: "M742 92 L742 74 A18 18 0 0 1 778 74 L778 92", fill: "none", stroke: "#8a8178", "stroke-width": 6 }, g);
+          S("rect", { x: 732, y: 90, width: 56, height: 44, rx: 8, fill: "#8a8178" }, g);
+          return g;
+        };
+        const l2 = lock($("#lk2")), l3 = lock($("#lk3"));
+        ["#r1", "#r2", "#r3"].forEach((r, k) => tl.fromTo(r, { x: 260, opacity: 0 }, { x: 0, opacity: 1, duration: 0.55 }, o + 0.35 + k * 0.16));
+        tl.set("#r1t", { yPercent: 110 }, o);
+        tl.to("#r1t", { yPercent: 0, duration: 0.55 }, o + 1.05);
+        tl.to("#r1", { borderColor: "#ffc428", duration: 0.3 }, o + 1.05);
+        fadeUp("#r1u", o + 1.4);
+        tl.to("#r2 .r, #r3 .r", { keyframes: [{ opacity: 0.45 }, { opacity: 1 }, { opacity: 0.45 }, { opacity: 1 }], duration: 1.6, ease: "none" }, o + 1.3);
+        [l2, l3].forEach((l, k) => tl.to(l, { keyframes: [{ rotation: -12 }, { rotation: 10 }, { rotation: -6 }, { rotation: 0 }], svgOrigin: "760 112", duration: 0.45, ease: "none" }, o + 2.1 + k * 0.15));
+        pop("#hard5", o + 2.8, 0.5, 1.2);
+      }
+
+      // ---- grain
+      const gc = document.getElementById("grain"), gx = gc.getContext("2d"), im = gx.createImageData(gc.width, gc.height);
+      let s = 7;
+      for (let i = 0; i < im.data.length; i += 4) { s = (s * 1664525 + 1013904223) >>> 0; const v = s >>> 24; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; }
+      gx.putImageData(im, 0, 0);
+      tl.to("#grain", { x: 48, y: -40, duration: 20, ease: "steps(240)" }, 0);
+      tl.set({}, {}, 20);
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>
